@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.aws/
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
