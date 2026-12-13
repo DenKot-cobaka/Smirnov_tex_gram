@@ -82,3 +82,22 @@ test('Token Harbor uses its own key and returns a recommendation from the suppli
   const result = await call('compare', 'POST', { question: 'Минимальная аренда', ids: [id, otherId] }, token);
   assert.deepEqual(result, { code: 200, data: { id, reason: 'Аренда дешевле' } });
 });
+
+test('preserves a Russian title when a UTF-8 character is split across chunks', async t => {
+  const encoded = Buffer.from(JSON.stringify(sample));
+  const split = encoded.indexOf(Buffer.from('К')) + 1;
+  t.mock.method(globalThis, 'fetch', async (url, request) => {
+    if (url.pathname === '/auth/v1/user') return Response.json({ app_metadata: {} });
+    return Response.json([{ ...JSON.parse(request.body), id }]);
+  });
+  const req = Readable.from([encoded.subarray(0, split), encoded.subarray(split)]);
+  Object.assign(req, {
+    url: '/api/housing?action=options', method: 'POST',
+    headers: { 'content-type': 'application/json', host: 'localhost', ...token },
+  });
+  const result = {};
+  const res = { writeHead(code) { result.code = code; }, end(text) { result.data = JSON.parse(text); } };
+  await handler(req, res);
+  assert.equal(result.code, 201);
+  assert.equal(result.data[0].title, sample.title);
+});
