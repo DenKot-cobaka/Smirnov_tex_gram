@@ -80,3 +80,25 @@ test('название на русском сохраняется при раз�
   expect(result.status).toBe(201);
   expect((await result.json())[0].title).toBe(sample.title);
 });
+
+test('Token Harbor получает только поля сравнения, а результат проверяется по списку', async () => {
+  settings();
+  vi.stubEnv('TOKENHARBOR_API_KEY', 'fixture-token');
+  const other = '8a01c7bc-0755-49f9-90f4-4a56e50d1a26';
+  vi.stubGlobal('fetch', vi.fn(async (url: URL | string, init: RequestInit) => {
+    const path = new URL(url).pathname;
+    if (path === '/auth/v1/user') return Response.json({ app_metadata: {} });
+    if (path === '/rest/v1/housing_options') {
+      expect(new URL(url).searchParams.get('select')).toBe('id,rent,commute,district');
+      return Response.json([{ id, district: 'Митино', rent: 78000, commute: 50 }, { id: other }]);
+    }
+    if (path === '/rest/v1/rpc/take_housing_llm_slot') return Response.json(true);
+    expect(url).toBe('https://tokenharbor.ai/v1/chat/completions');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer fixture-token');
+    expect(init.redirect).toBe('error');
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ id, reason: 'Ниже аренда.' }) } }] });
+  }));
+  const response = await handleHousing(request('compare', 'POST', { ids: [id, other], question: 'Минимальная аренда' }, { cookie }));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ id, reason: 'Ниже аренда.' });
+});
