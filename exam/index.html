@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Варианты жилья · Переезд с семьёй</title>
+  <link rel="stylesheet" href="/exam/style.css">
+  <script src="/exam/app.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header><a href="/">Переезд с семьёй</a><button type="button" id="logout" class="quiet" hidden>Выйти</button></header>
+    <section id="login" hidden>
+      <h1>Войдите в список жилья</h1>
+      <form id="login-form">
+        <label>Эл. почта <input required name="email" type="email" maxlength="254" autocomplete="username"></label>
+        <label>Пароль <input required name="password" type="password" maxlength="128" autocomplete="current-password"></label>
+        <button>Войти</button>
+      </form>
+    </section>
+    <section id="list" hidden>
+      <h1>Варианты жилья</h1>
+      <p id="role"></p>
+      <div class="actions"><button id="add" type="button">Добавить вариант</button><button id="open-compare" type="button" class="quiet">Сравнить выбранные</button></div>
+      <div id="options" class="options" aria-live="polite"></div>
+    </section>
+    <section id="edit" hidden>
+      <h1 id="edit-title">Новый вариант</h1>
+      <form id="edit-form">
+        <label>Название <input required name="title" maxlength="80"></label>
+        <label>Район <input required name="district" maxlength="60"></label>
+        <label>Аренда, ₽/мес. <input required name="rent" type="number" min="1" max="10000000"></label>
+        <label>Время до работы, мин. <input required name="commute" type="number" min="0" max="300"></label>
+        <div class="actions"><button>Сохранить</button><button class="quiet back" type="button">Назад</button></div>
+      </form>
+    </section>
+    <section id="compare" hidden>
+      <h1>Сравнение жилья</h1>
+      <ul id="compare-list"></ul>
+      <form id="compare-form">
+        <label>Что для вас важнее? <textarea required name="question" maxlength="500" rows="3" placeholder="Например, аренда до 90 000 ₽ и короткая дорога до работы"></textarea></label>
+        <div class="actions"><button>Спросить помощника</button><button class="quiet back" type="button">Назад</button></div>
+      </form>
+      <p id="recommendation" role="status"></p>
+    </section>
+    <p id="status" role="status">Проверяем вход…</p>
+    <button id="retry" type="button" class="quiet" hidden>Повторить</button>
+  </main>
+</body>
+</html>

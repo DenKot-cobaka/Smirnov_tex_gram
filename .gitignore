@@ -8,3 +8,7 @@
 *.key
 *.p12
 *.pfx
+
+dist/
+.vercel/
+node_modules/

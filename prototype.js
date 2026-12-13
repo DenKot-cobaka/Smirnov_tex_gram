@@ -612,6 +612,7 @@ def('W18',2,'Список сравнения',()=>{const v=[...st.variants];cons
   top:H('Мои варианты · '+v.length,{back:false,right:pick?'<span></span>':`<button class="rb" data-go="W16" aria-label="Добавить">${I.plus}</button>`}),
   body:`${pick?`<div class="card" style="padding:11px 14px"><span class="t" style="font-size:14px">Бесплатное сравнение</span><div class="xs mt4">Отметьте до 3 вариантов — агент сравнит их. Остальные останутся в списке</div></div>`:''}
       ${`<div class="chips" data-single>${[['m','По совпадению'],['price','Цена'],['school','Школа ближе']].map(([k,l])=>`<button class="chip ${st.sort===k?'on':''}" data-act="sort" data-a="${k}">${l}</button>`).join('')}</div>`}
+    ${pick ? '' : '<p><a class="more" href="/exam/">Открыть список с сохранением</a></p>'}
     ${v.map(card).join('')||'<div class="note center mt16">В списке пока пусто</div>'}
     ${pick?'':`<div class="note">${st.plus?'С Семья+ сравнение без лимита':'Бесплатно агент сравнивает до 3 вариантов за раз'}</div>`}`,
   foot:pick?B(`Сравнить выбранные · ${n} из 3`,n>=2?'data-act="compareFree"':'disabled')+L('Отмена','data-act="pickCancel"')
