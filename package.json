@@ -1,5 +1,5 @@
 {
-  "name": "technical-literacy-starter",
+  "name": "smirnov-tex-gram",
   "version": "1.0.0",
   "private": true,
   "engines": {
@@ -9,7 +9,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
