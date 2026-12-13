@@ -6,7 +6,7 @@
 
 1. Установи Node.js 24. Из корня репозитория запусти `npm test` и `npm run build`. У проекта нет устанавливаемых зависимостей.
 2. Создай отдельный проект Supabase и примени файл из `supabase/migrations/` через миграционный процесс Supabase. Для проверок создай два подтверждённых тестовых аккаунта семьи и один проверяющий. Через доверенный Admin API назначь проверяющему `app_metadata.housing_role = reviewer`. У семей эта роль отсутствует. Возьми URL и **publishable key** проекта.
-3. Скопируй `.env.example` в `.env.local`. Заполни адрес и ключ Supabase. Для локального сравнения добавь ключ Vercel AI Gateway в `AI_GATEWAY_API_KEY`. В развёрнутой функции Vercel поддерживается серверный OIDC token, если он выдан окружению.
+3. Скопируй `.env.example` в `.env.local`. Заполни адрес и ключ Supabase. Для сравнения задай `TOKENHARBOR_API_KEY`. По умолчанию используется бесплатный маршрут `mimo-v2.6-flash:free`, доступные модели перечислены в [каталоге Token Harbor](https://tokenharbor.ai/models?category=free). В качестве другого провайдера сервер поддерживает `AI_GATEWAY_API_KEY` или серверный OIDC-токен Vercel, когда задан соответствующий доступ.
 4. Выполни `npm run dev`, открой `http://127.0.0.1:3000/exam/`, войди тестовым аккаунтом. Добавь два варианта и обнови страницу. Измени аренду, сравни варианты, затем удали учебную запись.
 
 Для живой проверки автоматизируй шаги через `scripts/smoke.js` по [инструкции](docs/security.md). В локальном файле `.env.exam-accounts` нужны пары `FAMILY_A_EMAIL` / `FAMILY_A_PASSWORD`, `FAMILY_B_EMAIL` / `FAMILY_B_PASSWORD`, `REVIEWER_EMAIL` / `REVIEWER_PASSWORD`. Эти данные не хранятся в Git.
@@ -14,5 +14,7 @@
 ## Публикация
 
 Подключи репозиторий к Vercel. Настройки сборки и путь `dist` заданы в `vercel.json`. Настрой переменные Preview для учебной базы и проверь `/exam/` под обеими ролями. Production настраивается своим окружением. Изменения в переменных применяются в новой сборке. Сверяй URL и SHA. Для отладки `api/housing` ищи сообщения `housing_request_failed` и `housing_model_status` в runtime-логах. Они содержат тип или статус ошибки.
+
+Ключ Token Harbor для опубликованной сборки добавь в переменные проекта как `TOKENHARBOR_API_KEY` с типом Sensitive. Для локальной работы `.env.local` уже исключён через `.gitignore`. Публичный `.env.example` содержит имя переменной и пустое значение ключа.
 
 [Продукт](PRODUCT.md) · [Дизайн](DESIGN.md) · [Решения](DECISIONS.md) · [Схема](docs/schema.md) · [Проверки модели](docs/llm-evals.md)

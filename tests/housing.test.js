@@ -58,3 +58,27 @@ test('reviewer reads but cannot write and family writes with its own session', a
   assert.equal((await call('options', 'DELETE', undefined, token, `&id=${id}`)).code, 200);
   assert.equal((await call('compare', 'POST', { question: '', ids: [] }, token)).code, 400);
 });
+
+test('Token Harbor uses its own key and returns a recommendation from the supplied variants', async t => {
+  t.mock.method(globalThis, 'fetch', async (url, request) => {
+    if (url.pathname === '/auth/v1/user') return Response.json({ app_metadata: {} });
+    if (url.pathname === '/rest/v1/housing_options') return Response.json([{ id }, { id: otherId }]);
+    if (url.pathname === '/rest/v1/rpc/take_housing_llm_slot') return Response.json(true);
+    assert.equal(url, 'https://tokenharbor.ai/v1/chat/completions');
+    assert.equal(request.headers.Authorization, 'Bearer token-harbor-test');
+    assert.equal(request.redirect, 'error');
+    assert.equal(JSON.parse(request.body).model, 'mimo-v2.6-flash:free');
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ id, reason: 'Аренда дешевле' }) } }] });
+  });
+  const otherId = '8a01c7bc-0755-49f9-90f4-4a56e50d1a26';
+  const oldSettings = { TOKENHARBOR_API_KEY: process.env.TOKENHARBOR_API_KEY, TOKENHARBOR_MODEL: process.env.TOKENHARBOR_MODEL };
+  t.after(() => {
+    for (const [name, value] of Object.entries(oldSettings)) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  });
+  process.env.TOKENHARBOR_API_KEY = 'token-harbor-test';
+  delete process.env.TOKENHARBOR_MODEL;
+  const result = await call('compare', 'POST', { question: 'Минимальная аренда', ids: [id, otherId] }, token);
+  assert.deepEqual(result, { code: 200, data: { id, reason: 'Аренда дешевле' } });
+});
