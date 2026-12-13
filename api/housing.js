@@ -10,12 +10,15 @@ function send(res, status, value) {
 
 async function json(req) {
   if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) throw new InputError();
-  let raw = '';
+  const chunks = [];
+  let length = 0;
   for await (const chunk of req) {
-    raw += chunk;
-    if (Buffer.byteLength(raw) > 4096) throw new InputError();
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    length += bytes.length;
+    if (length > 4096) throw new InputError();
+    chunks.push(bytes);
   }
-  try { return JSON.parse(raw); } catch { throw new InputError(); }
+  try { return JSON.parse(Buffer.concat(chunks, length).toString('utf8')); } catch { throw new InputError(); }
 }
 
 class InputError extends Error {}
