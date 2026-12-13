@@ -1,0 +1,26 @@
+f0fcabed5aa08f757bac7ce3b2535a72d6793259
+v24.22.3
+
+> pereezd@1.0.0 test
+> node --test tests/*.test.js
+
+✔ validates rent, required fields and strips a user-provided owner (0.720459ms)
+✔ accepts a known recommendation or no fit and rejects invented identifiers (0.074834ms)
+✔ guest cannot read and another origin cannot write (0.244625ms)
+✔ reviewer reads but cannot write and family writes with its own session (12.170375ms)
+✔ Token Harbor uses its own key and returns a recommendation from the supplied variants (0.613084ms)
+✔ preserves a Russian title when a UTF-8 character is split across chunks (0.265083ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45.2205
+
+> pereezd@1.0.0 build
+> node scripts/build.js
+
+PASS: two saved options, reloaded list and live recommendation
+PASS: guest 401, both roles, owner RLS, reviewer read-only, CRUD, validation and logout
