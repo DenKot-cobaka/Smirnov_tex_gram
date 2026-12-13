@@ -36,4 +36,4 @@ Playwright использует браузерные подстановки дл
 
 `feat/kt1-foundation` — правила и спецификация; `feat/kt2-interface` — экран и токены; `feat/kt3-data` — API и миграция; `feat/kt4-verification` — проверки; `llm-feature` — сравнение и итоговая подготовка. `archive/pereezd` и `archive/pereezd-utf8` сохраняют исходные коммиты и доказательства, включая настоящий `git revert` и два прогона регрессионного теста. Ревью и перенос в `main` проходят через PR после проверки ветки.
 
-Публичный адрес [прошлой сборки](https://pereezd-gamma.vercel.app/exam/) работает на предыдущем стеке. Для переключения Vercel подключи именно `DenKot-cobaka/Smirnov_tex_gram`, проверь ветку `main`, переменные Production/Preview, сборку и соответствие SHA. Сначала пройди сценарий в Preview, затем проверяй Production. История переноса и проверок — в [отчёте](docs/EXAM_AUDIT.md), решения — в [DECISIONS.md](DECISIONS.md).
+Рабочий сценарий опубликован из ветки `main` на Next.js. Порядок выпуска, проверка Supabase и результаты отката описаны в отчёте. [Публичный сценарий](https://pereezd-gamma.vercel.app/exam/) · [Отчёт](docs/EXAM_AUDIT.md) · [Решения](DECISIONS.md)
