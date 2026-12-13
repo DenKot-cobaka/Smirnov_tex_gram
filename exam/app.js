@@ -153,6 +153,16 @@ get('logout').onclick = async () => {
   } catch (error) { status.textContent = error.message; }
 };
 get('add').onclick = () => edit();
+get('edit-form').addEventListener('invalid', event => {
+  const field = event.target;
+  field.setAttribute('aria-invalid', 'true');
+  field.setAttribute('aria-describedby', 'status');
+  status.textContent = `Проверьте поле «${field.labels[0].textContent.trim()}».`;
+  field.addEventListener('input', () => {
+    field.removeAttribute('aria-invalid');
+    status.textContent = '';
+  }, { once: true });
+}, true);
 get('edit-form').onsubmit = event => {
   event.preventDefault();
   if (demoState) return showDemoMessage('Учебный вариант сохранён.', 'К списку', '?screen=list&state=success');
