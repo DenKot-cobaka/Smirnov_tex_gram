@@ -1,0 +1,41 @@
+ec0d4dcfd79694ed83117ec7486603fabc3291ff
+
+> pereezd@1.0.0 test
+> node --test tests/*.test.js
+
+✔ validates rent, required fields and strips a user-provided owner (0.902958ms)
+✔ accepts a known recommendation or no fit and rejects invented identifiers (0.088875ms)
+✔ guest cannot read and another origin cannot write (0.433334ms)
+✔ reviewer reads but cannot write and family writes with its own session (23.214292ms)
+✔ Token Harbor uses its own key and returns a recommendation from the supplied variants (0.59875ms)
+✖ preserves a Russian title when a UTF-8 character is split across chunks (0.759583ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63.822583
+
+✖ failing tests:
+
+test at tests/housing.test.js:86:1
+✖ preserves a Russian title when a UTF-8 character is split across chunks (0.759583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + '��вартира'
+  - 'Квартира'
+
+      at TestContext.<anonymous> (file:///Users/danila/projeckt_pereezd/pereezd/tests/housing.test.js:102:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '��вартира',
+    expected: 'Квартира',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

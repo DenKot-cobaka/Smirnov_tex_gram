@@ -1,0 +1,19 @@
+1c78c6e43c2b5d1191e39bb5e77af6fdaacc5596
+
+> pereezd@1.0.0 test
+> node --test tests/*.test.js
+
+✔ validates rent, required fields and strips a user-provided owner (0.7455ms)
+✔ accepts a known recommendation or no fit and rejects invented identifiers (0.077291ms)
+✔ guest cannot read and another origin cannot write (0.242333ms)
+✔ reviewer reads but cannot write and family writes with its own session (12.391458ms)
+✔ Token Harbor uses its own key and returns a recommendation from the supplied variants (0.663875ms)
+✔ preserves a Russian title when a UTF-8 character is split across chunks (0.278875ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49.995667

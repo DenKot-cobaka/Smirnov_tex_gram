@@ -1,0 +1,13 @@
+b6bb3db6f00ef0f1a1cf309c0533edc40dccb341
+
+> technical-literacy-starter@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /Users/danila/projeckt_pereezd/Smirnov_tex_gram
+
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  20:11:58
+   Duration  94ms (transform 31ms, setup 0ms, import 52ms, tests 20ms, environment 0ms)

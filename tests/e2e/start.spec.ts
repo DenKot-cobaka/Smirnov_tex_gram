@@ -12,11 +12,19 @@ const demoCases = [
 test('состояния доступны по адресам без входа и не обращаются к серверу данных', async ({ page }) => {
   const calls: string[] = [];
   page.on('request', request => { if (new URL(request.url()).pathname === '/api/housing') calls.push(request.url()); });
-  await page.setViewportSize({ width: 375, height: 900 });
-  for (const [query, message] of demoCases) {
-    await page.goto(`/exam${query}`);
-    await expect(page.getByText(message, { exact: false })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const capture = process.env.CAPTURE_COURSE_SCREENS === '1';
+  for (const width of capture ? [375, 768, 1440] : [375]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [query, message] of demoCases) {
+      const params = new URLSearchParams(query);
+      const screen = params.has('llm') ? 'compare' : params.get('screen');
+      const state = params.get('llm') ?? params.get('state');
+      if (width !== 375 && screen !== 'list' && state !== 'success') continue;
+      await page.goto(`/exam${query}`);
+      await expect(page.getByText(message, { exact: false })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      if (capture) await page.screenshot({ path: `docs/screens/${screen}-${state}-${width}.png`, fullPage: true });
+    }
   }
   await page.goto('/exam?screen=list&state=error');
   await page.getByRole('button', { name: 'Повторить' }).click();

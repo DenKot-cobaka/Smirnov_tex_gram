@@ -8,3 +8,5 @@ playwright-report/
 *.tsbuildinfo
 coverage/
 .DS_Store
+
+next-env.d.ts
