@@ -1,3 +1,5 @@
+import { demoOptions, demoRequest, demoState, useDemoListSuccess } from './demo.js';
+
 const get = id => document.getElementById(id);
 const status = get('status');
 const retry = get('retry');
@@ -13,9 +15,11 @@ function screen(id) {
   document.querySelectorAll('main > section').forEach(section => { section.hidden = section.id !== id; });
   status.textContent = '';
   retry.hidden = true;
+  get('demo-next').hidden = true;
 }
 
 async function api(action, method = 'GET', body, id) {
+  if (demoState) return demoRequest(action);
   const query = new URLSearchParams({ action });
   if (id) query.set('id', id);
   const result = await fetch(`/api/housing?${query}`, {
@@ -68,6 +72,7 @@ function card(option) {
   label.append(checkbox, document.createTextNode(' Добавить в сравнение'));
   const controls = element('div', null, 'actions');
   controls.append(button('Изменить', () => edit(option)), button('Удалить', () => {
+    if (demoState) return showDemoMessage('В демонстрации данные не меняются.', 'Открыть рабочий список', './');
     if (confirm(`Удалить «${option.title}»?`)) void busy(controls, async () => {
       await api('options', 'DELETE', undefined, option.id);
       selected.delete(option.id);
@@ -84,6 +89,7 @@ async function list() {
   get('role').textContent = role === 'reviewer' ? 'Проверяющий · просмотр вариантов' : 'Здесь хранятся варианты вашей семьи.';
   get('add').hidden = get('open-compare').hidden = role === 'reviewer';
   optionList.replaceChildren(element('p', 'Загружаем варианты…'));
+  if (demoState?.screen === 'list' && demoState.state === 'loading') return;
   try {
     options = await api('options');
     for (const id of selected) if (!options.some(option => option.id === id)) selected.delete(id);
@@ -92,7 +98,10 @@ async function list() {
     optionList.replaceChildren();
     status.textContent = error.message;
     retry.hidden = !role;
-    retry.onclick = list;
+    retry.onclick = () => {
+      if (demoState) useDemoListSuccess();
+      void list();
+    };
   }
 }
 
@@ -126,6 +135,7 @@ async function start() {
 
 get('login-form').onsubmit = event => {
   event.preventDefault();
+  if (demoState) return showDemoMessage('Учебная форма открыта.', 'Перейти ко входу', './');
   const form = event.target;
   void busy(form, async () => {
     await api('login', 'POST', Object.fromEntries(new FormData(form)));
@@ -145,6 +155,7 @@ get('logout').onclick = async () => {
 get('add').onclick = () => edit();
 get('edit-form').onsubmit = event => {
   event.preventDefault();
+  if (demoState) return showDemoMessage('Учебный вариант сохранён.', 'К списку', '?screen=list&state=success');
   const form = event.target;
   void busy(form, async () => {
     const values = Object.fromEntries(new FormData(form));
@@ -154,16 +165,20 @@ get('edit-form').onsubmit = event => {
     await list();
   });
 };
-for (const node of document.querySelectorAll('.back')) node.onclick = list;
-get('open-compare').onclick = () => {
+for (const node of document.querySelectorAll('.back')) node.onclick = () => {
+  if (demoState) location.search = '?screen=list&state=success'; else void list();
+};
+function showCompare() {
   if (selected.size < 2) { status.textContent = 'Выберите хотя бы два варианта.'; return; }
   screen('compare');
   get('compare-list').replaceChildren(...options.filter(option => selected.has(option.id))
     .map(option => element('li', `${option.title}. ${summary(option)}`)));
   recommendation.textContent = '';
-};
+}
+get('open-compare').onclick = showCompare;
 get('compare-form').onsubmit = event => {
   event.preventDefault();
+  if (demoState) return showDemoMessage('Откройте рабочий список, чтобы вызвать модель.', 'К рабочему списку', './');
   const form = event.target;
   recommendation.textContent = 'Сравниваем варианты…';
   void busy(form, async () => {
@@ -172,4 +187,46 @@ get('compare-form').onsubmit = event => {
     recommendation.textContent = option ? `${option.title}. ${result.reason}` : result.reason;
   }, recommendation);
 };
-void start();
+function showDemoMessage(message, label, href) {
+  status.textContent = message;
+  const next = get('demo-next');
+  next.hidden = false;
+  next.textContent = label;
+  next.href = href;
+}
+
+function showDemo() {
+  get('demo-indicator').hidden = false;
+  role = 'family';
+  const { screen: target, state } = demoState;
+  if (target === 'list') return list();
+  if (target === 'edit') {
+    edit(demoOptions()[0]);
+    if (state === 'error') {
+      const field = get('edit-form').elements.rent;
+      field.value = '-1';
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', 'status');
+      field.addEventListener('input', () => field.removeAttribute('aria-invalid'), { once: true });
+      return showDemoMessage('Укажите аренду больше нуля.', 'К списку', '?screen=list&state=success');
+    }
+    return showDemoMessage('Учебный вариант сохранён.', 'К списку', '?screen=list&state=success');
+  }
+  if (target === 'login') {
+    screen('login');
+    const message = state === 'error' ? 'Проверьте почту и пароль.' : 'Вход выполнен в учебном режиме.';
+    return showDemoMessage(message, 'К рабочему входу', './');
+  }
+  options = demoOptions();
+  options.forEach(option => selected.add(option.id));
+  showCompare();
+  get('compare-form').elements.question.value = 'Какой вариант дешевле?';
+  recommendation.textContent = {
+    loading: 'Сравниваем варианты…',
+    error: 'Сервис модели недоступен. Сравните цены и время в списке выше.',
+    timeout: 'Модель отвечает слишком долго. Вернитесь к списку и попробуйте ещё раз.',
+    success: 'Митино. Вариант А дешевле на 7 000 ₽ в месяц.',
+  }[state];
+}
+
+if (demoState) void showDemo(); else void start();

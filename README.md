@@ -18,3 +18,24 @@
 Ключ Token Harbor для опубликованной сборки добавь в переменные проекта как `TOKENHARBOR_API_KEY` с типом Sensitive. Для локальной работы `.env.local` уже исключён через `.gitignore`. Публичный `.env.example` содержит имя переменной и пустое значение ключа.
 
 [Продукт](PRODUCT.md) · [Дизайн](DESIGN.md) · [Решения](DECISIONS.md) · [Схема](docs/schema.md) · [Проверки модели](docs/llm-evals.md)
+
+## Состояния экранов для КТ-2 и защиты
+
+Адреса ниже показывают синтетический сценарий. Основной сценарий с входом, CRUD и Token Harbor открывается по `/exam/`.
+
+| Экран | Состояние | Адрес |
+| --- | --- | --- |
+| Список жилья | Загрузка | [/exam/?screen=list&state=loading](/exam/?screen=list&state=loading) |
+| Список жилья | Пусто, можно добавить вариант | [/exam/?screen=list&state=empty](/exam/?screen=list&state=empty) |
+| Список жилья | Ошибка с повтором | [/exam/?screen=list&state=error](/exam/?screen=list&state=error) |
+| Список жилья | Успех | [/exam/?screen=list&state=success](/exam/?screen=list&state=success) |
+| Редактирование | Ошибка поля аренды | [/exam/?screen=edit&state=error](/exam/?screen=edit&state=error) |
+| Редактирование | Успех | [/exam/?screen=edit&state=success](/exam/?screen=edit&state=success) |
+| Вход | Ошибка | [/exam/?screen=login&state=error](/exam/?screen=login&state=error) |
+| Вход | Успех | [/exam/?screen=login&state=success](/exam/?screen=login&state=success) |
+| Сравнение | Ожидание | [/exam/?llm=loading](/exam/?llm=loading) |
+| Сравнение | Ошибка | [/exam/?llm=error](/exam/?llm=error) |
+| Сравнение | Таймаут | [/exam/?llm=timeout](/exam/?llm=timeout) |
+| Сравнение | Успех | [/exam/?llm=success](/exam/?llm=success) |
+
+У формы входа и формы редактирования проверяются результат отправки и сообщение об ошибке. Они не загружают список. Сравнение запускается по запросу, поэтому отсутствие подходящего варианта возвращается как успешный ответ без рекомендации. Список снимков и пояснения к ним приведены в [docs/screens](docs/screens/README.md).
