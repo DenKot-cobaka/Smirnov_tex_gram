@@ -40,6 +40,15 @@ test('гость не читает данные, запрос с другого 
   expect((await handleHousing(request('options', 'POST', sample, { origin: 'https://another.example' }))).status).toBe(403);
 });
 
+test('выход разрешён с браузерного Host при каноническом URL Next.js', async () => {
+  vi.stubEnv('VERCEL', undefined);
+  const result = await handleHousing(new Request('http://localhost:3100/api/housing?action=logout', {
+    method: 'POST', headers: { Host: '127.0.0.1:3100', Origin: 'http://127.0.0.1:3100' },
+  }));
+  expect(result.status).toBe(200);
+  expect(result.headers.get('Set-Cookie')).toContain('Max-Age=0');
+});
+
 test('проверяющий читает, а семья передаёт своей записи собственную сессию', async () => {
   settings();
   let role = 'reviewer';
