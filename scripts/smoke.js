@@ -40,6 +40,22 @@ try {
   const { value: [updated] } = await call('options', 200, { session: a, method: 'PATCH', id: saved.id, body: revised });
   assert.equal(updated.id, saved.id);
   assert.equal(updated.rent, revised.rent);
+  if (process.env.SMOKE_LLM === '1') {
+    const { value: [second] } = await call('options', 201, {
+      session: a, method: 'POST', body: { ...row, title: 'Временная проверка LLM', rent: 98000 },
+    });
+    created.push(second.id);
+    const reloaded = (await call('options', 200, { session: a })).value;
+    assert([saved.id, second.id].every(id => reloaded.some(entry => entry.id === id)));
+    const { value: recommendation } = await call('compare', 200, {
+      session: a, method: 'POST', body: { ids: [saved.id, second.id], question: 'У какого из выбранных вариантов минимальная аренда?' },
+    });
+    assert.equal(recommendation.id, saved.id);
+    assert(recommendation.reason.length > 0);
+    await call('options', 200, { session: a, method: 'DELETE', id: second.id });
+    created.pop();
+    console.log('PASS: two saved options, reloaded list and live recommendation');
+  }
   await call('options', 200, { session: a, method: 'DELETE', id: saved.id });
   assert(!(await call('options', 200, { session: a })).value.some(entry => entry.id === saved.id));
   created.pop();

@@ -1,0 +1,17 @@
+.env*
+.git
+.claude
+.DS_Store
+node_modules
+.vercel
+dist
+figma-plugin
+karta
+docs
+my-main-skill
+ui-kit-skill.md
+illustrashion/editorial-full-bleed/*
+!illustrashion/editorial-full-bleed/png/
+illustrashion/editorial-full-bleed/png/*
+!illustrashion/editorial-full-bleed/png/apartment.png
+!illustrashion/editorial-full-bleed/png/robotics.png
