@@ -24,7 +24,7 @@ export function getDemo(query: { get: (name: string) => string | null }) {
 }
 
 export const heading = 'font-display text-display font-medium leading-tight text-heading wrap-anywhere';
-export const grid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
+export const grid = 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3';
 
 export function Demo({ screen, state }: { screen: string; state: string }) {
   const [recover, setRecover] = useState(false);
