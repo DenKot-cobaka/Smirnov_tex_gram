@@ -1,6 +1,20 @@
 # Правила агента проекта «Переезд с семьёй»
 
-Стек — Node.js 24.x, Next.js 16.4.6 App Router, React 19.2, TypeScript 5.9, Tailwind CSS 4 и компоненты shadcn/ui из шаблона, PostgreSQL 17 в Supabase, Vercel. Точные версии зависимостей закреплены в `package-lock.json`. `npm ci`, `npm run dev`, `npm test`, `npm run test:e2e` и `npm run build` описаны в README. Перед изменениями прочитай `PRODUCT.md`, `DESIGN.md`, `DECISIONS.md` и `docs/acceptance.md`.
+Стек — Node.js 24.x, Next.js 16.4.6 App Router, React 19.2, TypeScript 5.9, Tailwind CSS 4 и компоненты shadcn/ui из шаблона, PostgreSQL 17 в Supabase, Vercel. Точные версии зависимостей закреплены в `package-lock.json`. Перед изменениями прочитай `PRODUCT.md`, `DESIGN.md`, `DECISIONS.md` и `docs/acceptance.md`.
+
+## Команды
+
+Установи зависимости через `npm ci`. Окружение и установку Chromium смотри в [README.md](README.md).
+
+| Команда | Назначение |
+| --- | --- |
+| `npm run dev` | Запуск сервера разработки |
+| `npm run build` | Сборка приложения |
+| `npm start` | Запуск собранного приложения |
+| `npm run typecheck` | Проверка типов |
+| `npm test` | Запуск модульных тестов |
+| `npm run test:watch` | Повторный запуск модульных тестов при изменениях |
+| `npm run test:e2e` | Браузерные тесты Playwright |
 
 Коммиты формулируются по изменению (`feat:`, `fix:`, `test:`, `refactor:`). В описании указывай, что и зачем сделано. Для учебной фичи спецификация и план должны находиться в том же коммите. Сохраняй результат проверки и решение по каждой КТ, включая откаты.
 

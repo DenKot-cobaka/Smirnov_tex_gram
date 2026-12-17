@@ -9,6 +9,20 @@
 3. В своём Supabase создай два подтверждённых тестовых аккаунта семьи и один проверяющий. Через доверенный Admin API назначь проверяющему `app_metadata.housing_role = reviewer`. Для семей оставь обычные права. Через рабочую форму добавь синтетические варианты, например Митино за 78 000 ₽ с дорогой 50 минут и Хорошёво за 85 000 ₽ с дорогой 35 минут.
 4. Для сравнения задай `TOKENHARBOR_API_KEY` в окружении сервера. По умолчанию используется `mimo-v2.6-flash:free`. В Vercel токен хранится как Sensitive. Ключи и пароли в Git не требуются.
 
+## Переменные окружения
+
+| Имя | Где используется |
+| --- | --- |
+| `SUPABASE_URL` | Адрес проекта Supabase для рабочего сценария |
+| `SUPABASE_PUBLISHABLE_KEY` | Публичный ключ Supabase для рабочего сценария |
+| `TOKENHARBOR_API_KEY` | Серверный секрет для сравнения через Token Harbor |
+| `TOKENHARBOR_MODEL` | Необязательный идентификатор модели Token Harbor |
+| `AI_GATEWAY_API_KEY` | Серверный секрет для альтернативного провайдера Vercel AI Gateway |
+| `HOUSING_MODEL` | Необязательный идентификатор модели Vercel AI Gateway |
+| `VERCEL` | Системная переменная Vercel для HTTPS и аутентификации в AI Gateway |
+
+Для проверок Playwright читает `CI` и `CAPTURE_COURSE_SCREENS`. Скрипты проверки рабочего сценария читают `FAMILY_A_EMAIL`, `FAMILY_A_PASSWORD`, `FAMILY_B_EMAIL`, `FAMILY_B_PASSWORD`, `REVIEWER_EMAIL` и `REVIEWER_PASSWORD`. Скрипт `scripts/smoke.js` также читает `SMOKE_URL` и `SMOKE_LLM`. Настройка тестовых аккаунтов описана в [docs/security.md](docs/security.md).
+
 ## Проверки
 
 ```sh
