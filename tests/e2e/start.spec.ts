@@ -69,7 +69,7 @@ test('семья добавляет, изменяет и сравнивает в
     return fulfill(options.splice(index, 1));
   });
 
-  await page.goto('/');
+  await page.goto('/exam/');
   async function login(email: string) {
     await page.getByLabel('Эл. почта').fill(email);
     await page.getByLabel('Пароль').fill('fixture-password');
