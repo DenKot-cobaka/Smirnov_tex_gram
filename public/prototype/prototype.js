@@ -155,7 +155,7 @@ const H=(title,o={})=>{
 const TABS=[['plan','План',I.home],['flat','Жильё',I.flat],['docs','Документы',I.doc],['agent','Агент',I.sparkLine],['prof','Профиль',I.user]];
 const tabbar=a=>`<nav class="tabs" aria-label="Основная навигация">${TABS.map(([k,l,ic])=>`<button class="tab ${k===a?'on':''}" data-act="tab" data-a="${k}" ${k===a?'aria-current="page"':''}><span class="ic">${ic}</span>${l}</button>`).join('')}</nav>`;
 function page({top='',body='',foot='',tab=null,cls='',status=true,raw=false}){
-  return `<div class="screen ${tab?'has-tabs':''} ${cls}">${status?`<div class="status"><button class="clock" data-act="jumper" aria-label="9:41, список экранов прототипа">9:41</button><span class="isl"></span></div>`:''}${top}${raw?body:`<div class="body">${body}</div>`}${foot?`<div class="foot">${foot}</div>`:''}${tab?tabbar(tab):''}</div>`;
+  return `<div class="screen ${tab?'has-tabs':''} ${cls}">${status?`<div class="status"><button class="clock" data-act="jumper" aria-label="Карты экранов">9:41</button><span class="isl"></span></div>`:''}${top}${raw?body:`<div class="body">${body}</div>`}${foot?`<div class="foot">${foot}</div>`:''}${tab?tabbar(tab):''}</div>`;
 }
 const ART_DIR='illustrashion/editorial-full-bleed/';
 const media=(path,cls='media')=>path?`<img class="${cls}" src="${path}" alt="">`:'';
@@ -233,7 +233,8 @@ function home(id){
       ${stage(1,'Подготовка','Город, район, бюджет','W72',st.s1,S1)}
       ${stage(2,'Подбор жилья','Варианты, просмотры, договор','W73',st.s2,S2)}
       ${stage(3,'Переезд и адаптация','Документы, дорога, приёмка','W74',st.s3,S3)}
-      ${agentNote}`});
+      ${agentNote}
+      ${L('Открыть карты экранов','data-act="jumper"')}`});
 }
 
 /* =========================================================
@@ -244,7 +245,7 @@ const def=(id,map,name,render,mount)=>SCR[id]={id,map,name,render,mount};
 
 /* ---------- Карта 0: вход ---------- */
 def('W01',0,'Лендинг (веб)',()=>page({
-  top:'<div class="top landing-nav"><span>Переезд</span></div>',
+  top:`<div class="top landing-nav"><span>Переезд</span>${L('Открыть карты экранов','data-act="jumper"')}</div>`,
   body:`<h1 class="h1 display">Переезд в другой город — без хаоса</h1>
     <div class="card s">Город, район, жильё, перевозка и жизнь на новом месте — в одном приложении с AI-агентом</div>
     <div class="editorial-interlude"></div>
@@ -1069,11 +1070,15 @@ function build(id){
   addEditorialLayout(el,id);
   return el;
 }
+function setScreenHash(id){
+  try{history.replaceState(null,'','#'+id)}catch{}
+}
 function show(id,mode){
   stage.querySelectorAll('.push').forEach(p=>p.remove());
   if(id!=='W18')st.pick=null;
   const el=build(id);
   const old=curEl;
+  if(old)old.inert=true;
   if(old&&mode==='fwd'){el.classList.add('from-r')}
   else if(old&&mode==='back'){el.classList.add('from-l')}
   else if(old&&mode==='fade'){el.classList.add('fade-in')}
@@ -1087,7 +1092,7 @@ function show(id,mode){
       setTimeout(()=>old.remove(),360);
     }));
   } else if(old) old.remove();
-  try{history.replaceState(null,'','#'+id)}catch(e){}
+  setScreenHash(id);
 }
 function go(id,opt={}){
   if(SHEETS[id]) return openSheet(id);
@@ -1117,6 +1122,7 @@ function openSheet(id,custom){
   if(curEl)curEl.inert=true;
   dimEl=document.createElement('div');dimEl.className='dim';dimEl.dataset.act='closeSheet';
   sheetEl=document.createElement('div');sheetEl.className='sheet';sheetEl.setAttribute('role','dialog');sheetEl.setAttribute('aria-modal','true');sheetEl.tabIndex=-1;
+  if(id)sheetEl.dataset.screenId=id;
   sheetEl.innerHTML=`<div class="grab"></div><div class="sb">${typeof s.html==='function'?s.html():s.html}</div>${s.foot?`<div class="sf">${typeof s.foot==='function'?s.foot():s.foot}</div>`:''}`;
   const design=EDITORIAL_SCENES[id];
   if(design){
@@ -1127,13 +1133,13 @@ function openSheet(id,custom){
     sheetEl.querySelector('.sb').prepend(art);
   }
   const heading=sheetEl.querySelector('.h2');
-  if(heading){heading.id='sheet-heading';sheetEl.setAttribute('aria-labelledby',heading.id)}
+  if(heading)sheetEl.setAttribute('aria-label',heading.textContent);
   stage.append(dimEl,sheetEl);
   const panel=sheetEl,dim=dimEl;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(sheetEl!==panel)return;
     dim.classList.add('show');panel.classList.add('show');
-    (panel.querySelector('input,button:not([disabled])')||panel).focus({preventScroll:true});
+    (panel.querySelector('input,button:not([disabled]),a[href],summary')||panel).focus({preventScroll:true});
   }));
   if(s.mount) s.mount(sheetEl);
 }
@@ -1143,6 +1149,9 @@ function closeSheet(instant){
   if(curEl)curEl.inert=false;
   if(sheetTrigger?.isConnected)sheetTrigger.focus({preventScroll:true});
   sheetTrigger=null;
+  if(curEl&&(SHEETS[location.hash.slice(1)]||/^#MAP[0-3]$/.test(location.hash))){
+    setScreenHash(curEl.dataset.id);
+  }
   if(instant){s.remove();d.remove();return}
   s.classList.remove('show');d.classList.remove('show');setTimeout(()=>{s.remove();d.remove()},360);
 }
@@ -1176,7 +1185,7 @@ const ACT={
     stack=[id];show(id,'fade');
   },
   tabGo:a=>{stack=[a];show(a,'fade')},
-  jumper:()=>{jt++;clearTimeout(jtT);jtT=setTimeout(()=>jt=0,600);if(jt>=3){jt=0;openJumper()}},
+  jumper:()=>openJumper(),
   /* вход */
   register:()=>{const n=val('#rname').trim(),p=val('#rphone').trim(),ok=curEl.querySelector('#ragree').classList.contains('on');const e=curEl.querySelector('#rerr');
     const badPhone=p.replace(/\D/g,'').length<10&&!p.includes('@');
@@ -1340,7 +1349,6 @@ function addVariant(x){st.s2.add=1;
   if(st.variants.some(v=>v.addr===n.addr&&v.t===n.t))return false;
   st.variants.push({...base,school:450,m:84,owner:'Николай',floor:'5/9 эт.',sn:'Школа №1234',sr:'Рейтинг 4.7',...n,full:n.price+6000});return true}
 function returnTo(id){const i=stack.lastIndexOf(id);if(i>=0){stack=stack.slice(0,i+1);show(id,'back')}else{stack.pop();stack.push(id);show(id,'back')}}
-let jt=0,jtT;
 
 /* делегирование кликов */
 stage.addEventListener('input',e=>{
@@ -1367,7 +1375,8 @@ stage.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')return back();
   if(e.key==='Tab'&&sheetEl){
-    const items=[...sheetEl.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex="0"]')];
+    const items=[...sheetEl.querySelectorAll('a[href],summary,button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex="0"]')]
+      .filter(el=>el.getClientRects().length);
     const first=items[0],last=items.at(-1);
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
@@ -1381,28 +1390,50 @@ window.addEventListener('offline',()=>{st.offFrom=curEl&&curEl.dataset.id;go('W4
 window.addEventListener('online',()=>toast('Сеть снова есть'));
 
 /* =========================================================
-   Скрытое меню экранов: тройной тап по «9:41»
+   Карты экранов Editorial
    ========================================================= */
-const MAPNAMES=['Карта 0 · Общая','Карта 1 · Подготовка','Карта 2 · Подбор жилья','Карта 3 · Переезд и адаптация'];
+// Порядок узлов с доски «Непрозрачные панели и слои иллюстраций 2».
+const SCREEN_MAPS=[
+  {title:'Карта 0 · Общая',ids:'W01 W02 W03 W05 W04 W06 W08 W10 W07 W80 W82 W52 W47 W53 W54 W55 W62 W19 W20 W22 W21 W41 W42 W43 W44 W45 W46 W51'.split(' ')},
+  {title:'Карта 1 · Подготовка',ids:'W86 W72 W11 W12 W13 W14 W15'.split(' ')},
+  {title:'Карта 2 · Подбор жилья',ids:'W63 W73 W16 W18 W23 W58 W17 W57 W24 W59 W60 W25 W48 W61 W83 W84 W85 W26 W27 W29 W28'.split(' ')},
+  {title:'Карта 3 · Переезд и адаптация',ids:'W64 W74 W30 W76 W78 W31 W75 W77 W32 W33 W34 W35 W66 W81 W36 W68 W69 W38 W79 W37 W70 W71 W39 W40 W49 W50 W65'.split(' ')},
+];
 function presetFor(id){
+  const map=(SCR[id]??SHEETS[id])?.map;
   if(['W86','W72','W11','W12','W13','W14','W15'].includes(id))return 'p1';
-  if(SCR[id]&&SCR[id].map===2||id==='W63')return 'p2';
+  if(map===2)return 'p2';
   if(id==='W64')return 'p3';
   if(id==='W65'||['W36','W37','W38','W39','W40','W49','W50','W68','W69','W70','W71','W79','W81'].includes(id))return 'done';
-  if(SCR[id]&&SCR[id].map===3||id==='W82')return 'p3b';
+  if(map===3||id==='W82')return 'p3b';
   return null;
 }
 function jumpTo(id){
-  const p=presetFor(id);if(p){st=fresh();PRESETS[p]();if(['W18','W48','W26','W27','W28','W29','W23','W24','W59','W60','W83','W84','W85','W25','W61'].includes(id))ensureVariants();if(['W82'].includes(id)){}}
+  st=fresh();
+  const preset=presetFor(id);
+  if(preset)PRESETS[preset]();
+  if(id==='W73')Object.assign(st.s2,{add:1,compare:.5});
+  if(['W18','W48','W26','W27','W28','W29','W23','W24','W59','W60','W83','W84','W85','W25','W61','W73'].includes(id))ensureVariants();
   closeSheet(true);
-  if(SHEETS[id]){const base=currentHome();stack=[base];show(base,'fade');return setTimeout(()=>openSheet(id),50)}
-  const h=currentHome();stack=HOME_IDS.includes(id)?[h]:[h,id];show(HOME_IDS.includes(id)?h:id,'fade');
+  if(SHEETS[id]){
+    const base=currentHome();
+    stack=[base];
+    show(base,'fade');
+    openSheet(id);
+    setScreenHash(id);
+    return;
+  }
+  stack=id==='W01'||HOME_IDS.includes(id)?[id]:[currentHome(),id];
+  show(id,'fade');
 }
-function openJumper(){
-  const all=[...Object.values(SCR).filter(s=>s.id!=='DOC'),...Object.entries(SHEETS).map(([id,s])=>({id,...s}))].sort((a,b)=>a.id.localeCompare(b.id));
-  const html=`<div class="h2" style="font-size:20px">Все экраны</div><div class="xs">Быстрый переход для демонстрации. Состояние прогресса подстроится под карту экрана</div><div class="jl">`+
-    [0,1,2,3].map(m=>`<div class="jh">${MAPNAMES[m]}</div>`+all.filter(s=>s.map===m).map(s=>`<button data-act="jump" data-a="${s.id}"><b>${s.id}</b>${s.name}</button>`).join('')).join('')+'</div>';
-  openSheet(null,{html,foot:B('Сбросить прототип','data-act="resetAll"','sec')});
+function openJumper(activeMap=SCR[curEl?.dataset.id]?.map??0){
+  const groups=SCREEN_MAPS.map(({title,ids},index)=>`<details class="screen-map"${index===activeMap?' open':''}>
+    <summary>${title}</summary>
+    <div class="jl">${ids.map(id=>`<button data-act="jump" data-a="${id}"><b>${id}</b>${escapeHtml((SCR[id]??SHEETS[id]).name)}</button>`).join('')}</div>
+  </details>`).join('');
+  const html=`<h2 class="h2">Карты экранов</h2><p class="s">Прямой переход открывает экран с примером данных и заменяет прогресс демонстрации.</p>
+    <a class="link screen-map-link" href="/exam/">Жильё с сохранением</a>${groups}`;
+  openSheet(null,{html,foot:B('Закрыть карты','data-act="closeSheet"','sec')+L('Начать заново','data-act="resetAll"')});
 }
 ACT.jump=a=>jumpTo(a);
 ACT.resetAll=()=>{st=fresh();closeSheet(true);stack=['W01'];show('W01','fade')};
@@ -1412,8 +1443,16 @@ ACT.resetAll=()=>{st=fresh();closeSheet(true);stack=['W01'];show('W01','fade')};
    ========================================================= */
 function fit(){const ph=document.getElementById('phone');if(innerWidth<=500){ph.style.transform='';return}const s=Math.min(1,(innerHeight-40)/868,(innerWidth-40)/414);ph.style.transform=`scale(${s})`}
 addEventListener('resize',fit);fit();
-(function start(){
+function openLocation(){
   const h=(location.hash||'').slice(1).toUpperCase();
-  if(h&&(SCR[h]||SHEETS[h])&&h!=='W01'){jumpTo(h);return}
-  stack=['W01'];show('W01');
-})();
+  if(/^MAP[0-3]$/.test(h)){
+    if(!curEl){stack=['W01'];show('W01')}
+    openJumper(Number(h.at(-1)));
+    setScreenHash(h);
+    return;
+  }
+  if(h&&(SCR[h]||SHEETS[h])){jumpTo(h);return}
+  if(!curEl){stack=['W01'];show('W01')}
+}
+addEventListener('hashchange',openLocation);
+openLocation();

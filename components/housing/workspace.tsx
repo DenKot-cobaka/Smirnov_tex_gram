@@ -181,7 +181,7 @@ export function HousingWorkspace() {
   const query = useSearchParams();
   const demo = getDemo(query);
   return <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-8">
-    <header className="border-b border-muted pb-4"><Link className="text-primary underline" href="/prototype/index.html">Переезд с семьёй · прототип</Link></header>
+    <header className="border-b border-muted pb-4"><Link className="text-primary underline" href="/prototype/index.html">Переезд с семьёй · все этапы</Link></header>
     {demo ? <Demo key={`${demo.screen}-${demo.state}`} {...demo} /> : <LiveWorkspace />}
   </main>;
 }
