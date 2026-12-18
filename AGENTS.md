@@ -8,6 +8,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Правила проекта
-
-После правил Next.js прочитай [agent.md](agent.md). В нём перечислены команды, ограничения и критерии проверки.
+Правила этого проекта и требования курса — в [agent.md](agent.md).
