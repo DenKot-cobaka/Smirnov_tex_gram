@@ -103,18 +103,20 @@ const fresh=()=>({
   cityTab:'Сводка',kid:'Даша',kidCat:'Все',tdir:'to',
   chat:null,photos:{m:2,f:4,d:3},plan:'month',tariff:'month',
   qOpen:true,docSeg:'files',uploads:[],guide:'Всё',people:'Все',
-  liked:{pool:1,chess:-1},quest:0,joined:{},mood:3,regDone:false,
+  liked:{pool:1,chess:-1},quest:0,joined:{},mood:3,signedIn:false,hasPlan:false,
   smsCode:'4821',needs:['Школа','Детский сад'],districtPicked:false,failed:[],calMode:'load',ticketSet:false,dealLeft:0,
 });
-let st=fresh();
-const PRESETS={
-  new:()=>{},
-  p1:()=>{Object.assign(st.s1,{kid:1,city:1,district:.5})},
-  p2:()=>{Object.assign(st.s1,{kid:1,city:1,district:1,budget:1})},
-  p3:()=>{PRESETS.p2();Object.assign(st.s2,{add:1,compare:1,view:1,check:1});st.variants=VARIANTS.map(v=>({...v}))},
-  p3b:()=>{PRESETS.p3();Object.assign(st.s3,{docs:1,tickets:1,cargo:.5})},
-  done:()=>{PRESETS.p3();Object.assign(st.s3,{docs:1,tickets:1,cargo:1,transfer:1,accept:1})},
-};
+const PLAN_STORE='pereezd-session';
+let st=fresh(),otherMoves=[],startingAnother=false;
+try{
+  const saved=JSON.parse(sessionStorage.getItem(PLAN_STORE));
+  if(saved?.plan)st={...fresh(),...saved.plan};
+  if(Array.isArray(saved?.otherMoves))otherMoves=saved.otherMoves;
+}catch{}
+function savePlans(){
+  const withoutUploads=({inspectionUploads,...plan})=>plan;
+  try{sessionStorage.setItem(PLAN_STORE,JSON.stringify({plan:withoutUploads(st),otherMoves:otherMoves.map(withoutUploads)}))}catch{}
+}
 const done=v=>v===1||v==='skip';
 const cnt=o=>Object.values(o).filter(done).length;
 const S1=['kid','city','district','budget'],S2=['add','compare','view','check'],S3=['docs','tickets','cargo','transfer','accept'];
@@ -125,7 +127,6 @@ const plur=(n,a,b,c)=>{const m=n%10,h=n%100;return n+' '+(m===1&&h!==11?a:m>=2&&
 const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const money=n=>n.toLocaleString('ru-RU').replace(/[  ]/g,' ');
 /* демо-данные: только для быстрого перехода по экранам, в обычном сценарии список пуст, пока пользователь сам не добавит */
-const ensureVariants=()=>{if(!st.variants.length)st.variants=VARIANTS.map(v=>({...v}))};
 const curVar=()=>{return st.variants[Math.min(st.vi,st.variants.length-1)]||{...VARIANTS[0]}};
 /* варианты, которые попадут в сравнение: выбранные бесплатно или все (Семья+ / не больше 3) */
 const cmpList=()=>{const sel=(st.cmp||[]).map(i=>st.variants[i]).filter(Boolean);return sel.length>=2?sel:st.variants};
@@ -155,7 +156,7 @@ const H=(title,o={})=>{
 const TABS=[['plan','План',I.home],['flat','Жильё',I.flat],['docs','Документы',I.doc],['agent','Агент',I.sparkLine],['prof','Профиль',I.user]];
 const tabbar=a=>`<nav class="tabs" aria-label="Основная навигация">${TABS.map(([k,l,ic])=>`<button class="tab ${k===a?'on':''}" data-act="tab" data-a="${k}" ${k===a?'aria-current="page"':''}><span class="ic">${ic}</span>${l}</button>`).join('')}</nav>`;
 function page({top='',body='',foot='',tab=null,cls='',status=true,raw=false}){
-  return `<div class="screen ${tab?'has-tabs':''} ${cls}">${status?`<div class="status"><button class="clock" data-act="jumper" aria-label="Карты экранов">9:41</button><span class="isl"></span></div>`:''}${top}${raw?body:`<div class="body">${body}</div>`}${foot?`<div class="foot">${foot}</div>`:''}${tab?tabbar(tab):''}</div>`;
+  return `<div class="screen ${tab?'has-tabs':''} ${cls}">${status?`<div class="status" aria-hidden="true"><span class="clock">9:41</span><span class="isl"></span></div>`:''}${top}${raw?body:`<div class="body">${body}</div>`}${foot?`<div class="foot">${foot}</div>`:''}${tab?tabbar(tab):''}</div>`;
 }
 const ART_DIR='illustrashion/editorial-full-bleed/';
 const media=(path,cls='media')=>path?`<img class="${cls}" src="${path}" alt="">`:'';
@@ -217,7 +218,7 @@ function soonFor(id){
     W63:['Новое','3 свежих объявления в районе '+st.district,'data-act="autopick"'],
     W64:['Скоро','1 августа — заселение по договору','data-act="doc" data-a="contract"'],
     W82:['Скоро','14 августа — поезд 020С, отправление 21:40','data-go="W76"'],
-    W65:['Скоро','Через месяц спросим, как вы освоились',''],
+    W65:['Уведомление','Как вы освоились на новом месте?','data-go="W49"'],
   })[id];
 }
 function home(id){
@@ -233,8 +234,7 @@ function home(id){
       ${stage(1,'Подготовка','Город, район, бюджет','W72',st.s1,S1)}
       ${stage(2,'Подбор жилья','Варианты, просмотры, договор','W73',st.s2,S2)}
       ${stage(3,'Переезд и адаптация','Документы, дорога, приёмка','W74',st.s3,S3)}
-      ${agentNote}
-      ${L('Открыть карты экранов','data-act="jumper"')}`});
+      ${agentNote}`});
 }
 
 /* =========================================================
@@ -245,7 +245,7 @@ const def=(id,map,name,render,mount)=>SCR[id]={id,map,name,render,mount};
 
 /* ---------- Карта 0: вход ---------- */
 def('W01',0,'Лендинг (веб)',()=>page({
-  top:`<div class="top landing-nav"><span>Переезд</span>${L('Открыть карты экранов','data-act="jumper"')}</div>`,
+  top:'<div class="top landing-nav"><span>Переезд</span></div>',
   body:`<h1 class="h1 display">Переезд в другой город — без хаоса</h1>
     <div class="card s">Город, район, жильё, перевозка и жизнь на новом месте — в одном приложении с AI-агентом</div>
     <div class="editorial-interlude"></div>
@@ -253,7 +253,7 @@ def('W01',0,'Лендинг (веб)',()=>page({
     <div class="card notice" style="font:500 14px/20px Inter">Переезжаете с детьми? Подскажем школы и сады рядом</div>
     <div class="spacer"></div>
     <div class="xs center" style="padding:0 12px">Весь путь можно пройти бесплатно. Семья+ экономит время: автоподбор и проверка</div>`,
-  foot:B('Скачать приложение','data-go="W02"')+B('Открыть веб-версию','data-go="W02"','sec')}));
+  foot:B('Спланировать переезд','data-go="W02"')+L('Войти','data-go="W04"')}));
 
 def('W02',0,'Онбординг 1/2',()=>page({
   top:`<div class="top"><span></span><button class="link" data-go="W05">Пропустить</button><span></span></div>`,
@@ -295,7 +295,7 @@ def('W04',0,'Вход',()=>page({
 const otp=(err)=>page({
   top:H('',{agent:false}),
   body:`<h1 class="h1">Введите код</h1>
-    <div class="card s" style="color:var(--ink)">Отправили СМС на +7 900 ••• •• 12</div>
+    <div class="card s" style="color:var(--ink)">Код для входа в прототип: <strong>${st.smsCode}</strong></div>
     <div class="row" style="justify-content:flex-start;gap:8px" id="otp">${[0,1,2,3].map(i=>`<input class="in ${err?'err':''}" style="width:58px;height:58px;text-align:center;font:700 22px Inter;padding:0" maxlength="1" inputmode="numeric" aria-label="Цифра ${i+1}" value="${err?('4822'[i]):''}" data-i="${i}">`).join('')}</div>
     ${err?`<div class="errtxt">Код не подошёл. Проверьте цифры и введите снова</div>`:`<div class="xs" id="resend">Отправить снова через 0:59</div>`}`,
   foot:(err?L('Отправить код ещё раз','data-act="resend"'):'')+B('Подтвердить','data-act="otp"')});
@@ -333,8 +333,8 @@ def('W08',0,'Новый переезд',()=>page({
 /* W80 — шторка «Мои переезды» */
 const SHEETS={};
 SHEETS.W80={map:0,name:'Мои переезды (шторка)',html:()=>`<div class="h2" style="font-size:20px;margin-bottom:6px">Мои переезды</div>
-  <div class="card row"><div class="stack"><span class="t">Ростов-на-Дону → Москва</span><span class="xs">Август 2027 · ${allDone(st.s2,S2)?'этап 3 из 3':allDone(st.s1,S1)?'этап 2 из 3':'этап 1 из 3'}</span></div><span class="badge soft">Выбран</span></div>
-  <button class="card row" data-act="toast" data-a="Переезд Ростов-на-Дону → Казань: этап 1 · выбор района"><div class="stack"><span class="t">Ростов-на-Дону → Казань</span><span class="xs">Дата не выбрана · этап 1 · выбор района</span></div>${more('Открыть')}</button>
+  <div class="card row"><div class="stack"><span class="t">${escapeHtml(st.move.from)} → ${escapeHtml(st.move.to)}</span><span class="xs">${escapeHtml(st.move.when)}</span></div><span class="badge soft">Выбран</span></div>
+  ${otherMoves.map(({move},index)=>`<button class="card row" data-act="switchMove" data-a="${index}"><span class="stack"><span class="t">${escapeHtml(move.from)} → ${escapeHtml(move.to)}</span><span class="xs">${escapeHtml(move.when)}</span></span>${more('Открыть')}</button>`).join('')}
   <button class="card center" style="border:1.5px dashed var(--dash);font:600 14px Inter" data-act="newMove">+ Новый переезд</button>
   <div class="xs" style="padding:2px">У каждого переезда свой план, документы и прогресс</div>`};
 
@@ -414,20 +414,17 @@ SHEETS.W19={map:0,name:'Пейволл Семья+ (шторка)',html:()=>`<di
 
 def('W20',0,'Оплата (внешний модуль)',()=>page({
   top:H('Оплата',{agent:false}),
-  body:`<div class="card xs" style="color:var(--ink);font-weight:600">Демонстрация оплаты. Используйте тестовые данные.</div>
-    ${KV([['Семья+ · 1 месяц','XXX ₽'],['Списание сегодня','XXX ₽'],['Следующее списание','28 ноября']])}
-    ${F('Номер карты','','0000 0000 0000 0000','id="card" inputmode="numeric" autocomplete="off"')}
-    <div class="grid2">${F('Срок','','ММ/ГГ','id="exp" inputmode="numeric" autocomplete="off"')}${F('CVC','','•••','id="cvc" inputmode="numeric" autocomplete="off" maxlength="3"')}</div>`,
-  foot:B('Оплатить XXX ₽','data-act="pay"')}),el=>{
-    const c=el.querySelector('#card');c.addEventListener('input',()=>{c.value=c.value.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim()});
-    const e=el.querySelector('#exp');e.addEventListener('input',()=>{let v=e.value.replace(/\D/g,'').slice(0,4);e.value=v.length>2?v.slice(0,2)+'/'+v.slice(2):v});
-  });
+  body:`<div class="note">Оплата в прототипе. Реального списания нет.</div>
+    ${KV([['Подписка','Семья+ · 1 месяц']])}
+    <div class="sec">Способ оплаты</div>
+    ${SEG([['4242','Тестовая карта •••• 4242'],['0002','Тестовая карта •••• 0002']],st.payCard||'4242','paymentCard')}`,
+  foot:B('Оплатить','data-act="pay"')}));
 
 def('W21',0,'Оплата не прошла',()=>page({
   top:H('Оплата',{agent:false}),
   body:`<div class="card warn"><div class="wh">${I.warn}Платёж отклонён банком</div><div class="s">Деньги не списаны. Проверьте данные карты или выберите другой способ оплаты</div></div>
     ${KV([['Карта','•••• '+(st.cardLast||'4417')],['Сумма сегодня','XXX ₽']])}`,
-  foot:B('Повторить','data-go="W20" data-replace')+B('Другой способ оплаты','data-act="toast" data-a="Откроется выбор: СБП, SberPay, другая карта"','sec')}));
+  foot:B('Повторить','data-go="W20" data-replace')+B('Другой способ оплаты','data-go="W20" data-replace','sec')}));
 
 def('W22',0,'Подписка оформлена',()=>page({
   top:'',
@@ -435,23 +432,23 @@ def('W22',0,'Подписка оформлена',()=>page({
     <div class="h2 center mt8">Семья+ активна</div>
     <div class="card s center" style="color:var(--ink)">Оплачено до 28 ноября. Письмо с деталями уже на почте</div><div class="spacer"></div>`,
   foot:(st.afterPay==='W77'?B('Подобрать билеты','data-act="plusGo" data-a="W77"'):st.afterPay==='W27'?B('Проверить сделку','data-act="plusGo" data-a="W27"'):'')
-    +B('Открыть сводку агента','data-act="plusGo" data-a="W23"',['W77','W27'].includes(st.afterPay)?'sec':'')+B('Запустить автоподбор','data-act="plusGo" data-a="W57"','sec')+L('К моим вариантам','data-act="plusGo" data-a="W18"')}));
+    +B('Открыть сводку агента','data-act="plusGo" data-a="W23"',['W77','W27'].includes(st.afterPay)?'sec':'')+B('Запустить автоподбор','data-act="plusGo" data-a="W57"','sec')+L('К моим вариантам','data-act="plusGo" data-a="W18"')+L('На главную','data-act="home"')}));
 
 /* ---------- Профиль / подписка ---------- */
 def('W41',0,'Профиль',()=>page({tab:'prof',
   top:H('Профиль',{back:false,agent:false}),
   body:`<div class="row" style="justify-content:flex-start;gap:12px;padding:4px 2px 6px"><span class="thumb" style="width:52px;height:52px;background:var(--bg);display:grid;place-items:center;font:700 20px Inter;color:var(--primary)">А</span><div class="stack"><span class="t" style="font-size:17px">Анна</span><span class="xs">+7 900 ••• •• 12</span></div></div>
     <button class="card" data-go="W55"><div class="row"><span class="t">Анкета семьи</span>${more('Открыть')}</div><div class="s mt4">Заполняется по ходу переезда</div></button>
-    <button class="card" data-go="W42"><div class="row"><span class="t">Подписка</span>${more('Открыть')}</div><div class="s mt4">Семья+ · ${st.tariff==='year'?'годовой тариф':'оплачено до 28 нояб.'}</div></button>
+    <button class="card" data-go="W42"><div class="row"><span class="t">Подписка</span>${more('Открыть')}</div><div class="s mt4">${st.plus?st.renewalOff?'Семья+ · продление отключено':st.tariff==='year'?'Семья+ · годовой тариф':'Семья+ · оплачено до 28 нояб.':'Бесплатный тариф'}</div></button>
+    ${done(st.s3.accept)?'<button class="card row" data-go="W49"><span class="t">Оценить переезд</span>'+more('Открыть')+'</button>':''}
     <button class="card row" data-act="info" data-a="notif"><span class="t">Уведомления</span>${more('Открыть')}</button>
     <button class="card row" data-act="info" data-a="support"><span class="t">Поддержка</span>${more('Открыть')}</button>
     <button class="card row" data-act="logout"><span class="t">Выйти</span>${more('Открыть')}</button>`}));
 
 def('W42',0,'Управление подпиской',()=>page({
   top:H('Подписка'),
-  body:`${KV([['Тариф','Семья+ · '+(st.tariff==='year'?'год':'месяц')],['Оплачено до',st.tariff==='year'?'30 октября 2028':'28 ноября'],['Следующее списание',st.tariff==='year'?'30 окт 2028 · XXX ₽':'28 нояб · XXX ₽']])}
-    <div class="note">Отключить можно в любой момент — доступ сохранится до конца оплаченного периода</div>`,
-  foot:B('Изменить тариф','data-go="W43"','sec')+B('Отключить подписку','data-act="sheet" data-a="W44"','sec')}));
+  body:st.plus?KV([['Тариф','Семья+ · '+(st.tariff==='year'?'год':'месяц')],['Оплачено до',st.tariff==='year'?'30 октября 2028':'28 ноября'],['Продление',st.renewalOff?'Отключено':'Включено']]):'<div class="note">У вас бесплатный тариф</div>',
+  foot:st.plus?B('Изменить тариф','data-go="W43"','sec')+(st.renewalOff?'':B('Отключить подписку','data-act="sheet" data-a="W44"','sec')):B('Посмотреть Семья+','data-act="subscribe"')}));
 
 def('W43',0,'Смена тарифа',()=>page({
   top:H('Смена тарифа'),
@@ -582,7 +579,8 @@ def('W16',2,'Жильё · добавить ссылку',()=>page({tab:'flat',
     <div class="card"><label class="lbl" style="margin-top:0">Ссылка на объявление</label>
       <input class="in" id="flatlink" placeholder="https://…" style="background:var(--bg)" inputmode="url"><div class="errtxt mt4" id="linkerr" hidden>Вставьте ссылку на объявление — например, с Циана или Авито</div>
       <div class="mt8">${B('Добавить по ссылке','data-act="addLink"','sm')}</div>
-      ${L('Заполнить вручную','data-go="W58" style="margin-top:6px"')}</div>`}));
+      ${L('Заполнить вручную','data-go="W58" style="margin-top:6px"')}</div>
+    <p><a class="more" href="/exam/">Открыть список с сохранением</a></p>`}));
 
 def('W17',2,'Ссылка не распознана',()=>page({tab:'flat',
   top:H('Жильё',{agent:false}),
@@ -648,7 +646,9 @@ def('W24',2,'Карточка варианта',()=>{const v=curVar();return pag
     <div class="card"><div class="row"><span class="t">${v.kg}</span><b style="font:700 12px Inter">${v.kgd} м</b></div><div class="s">${v.kgs}</div></div>
     <div class="card"><div class="row"><span class="t">Полная стоимость</span><b style="font:700 12px Inter">${money(v.full)} ₽</b></div><div class="s">Залог, комиссия, ЖКУ</div></div>
     ${L('Удалить из списка',`data-act="delVar" data-a="${st.vi}"`)}`,
-  foot:B('Записаться на просмотр','data-act="toBooking"')+B('Открыть объявление на площадке '+I.ext.replace('<svg','<svg width="16" height="16"'),'data-go="W61"','sec')})});
+  foot:(st.booking.address===v.addr&&st.booking.iso?
+    B('Открыть запись на просмотр',`data-go="${st.booking.fmt==='video'?'W84':'W60'}"`):
+    B('Записаться на просмотр','data-act="toBooking"'))+B('Открыть объявление на площадке '+I.ext.replace('<svg','<svg width="16" height="16"'),'data-go="W61"','sec')})});
 
 def('W61',2,'Площадка аренды (внешний модуль)',()=>{const v=curVar();return page({
   top:'',
@@ -709,12 +709,13 @@ def('W25',2,'Чек-лист просмотра',()=>page({tab:'flat',
     ${CHK('Совпадает с фото','',true)}${CHK('Нет сырости и плесени','',true)}${CHK('Работает сантехника и плита')}${CHK('Шум с улицы и от соседей')}${CHK('Документы собственника')}${CHK('Фото счётчиков')}</div>`,
   foot:B('Завершить и оценить','data-go="W48"')}));
 
-const lock=(time,date,text,go)=>page({cls:'lock',top:'',
-  body:`<div class="center mt8"><span class="badge soft" style="height:26px;padding:0 12px">Так придёт уведомление на телефон</span></div><div class="big" style="margin-top:40px">${time}</div><div class="date">${date}</div>
-    <button class="notif" data-go="${go}" data-replace><span class="ai" style="width:38px;height:38px;border-radius:10px;background:var(--accent);flex:none"></span><span class="grow stack"><span class="row"><b style="font:700 13px Inter">Переезд с семьёй</b><span class="xs">сейчас</span></span><span style="font-size:13px;line-height:1.35">${text}</span></span></button>
-    <div class="xs center mt16">Нажмите на уведомление</div>`});
-def('W48',2,'Пуш после просмотра',()=>lock('19:45','суббота, 25 октября','Как прошёл просмотр? Оцените квартиру — агент обновит сводку','W26'));
-def('W49',3,'Пуш через месяц',()=>lock('10:12','суббота, 15 сентября','Месяц на новом месте! Как вы освоились? Оцените переезд','W50'));
+const reminder=(title,text,action,target)=>page({
+  top:H('Уведомления',{agent:false}),
+  body:`<div class="card"><h1 class="h2">${title}</h1><p class="s">${text}</p></div>`,
+  foot:B(action,`data-go="${target}" data-replace`)
+});
+def('W48',2,'Пуш после просмотра',()=>reminder('Как прошёл просмотр?','Оцени квартиру, чтобы помощник обновил сравнение.','Оценить квартиру','W26'));
+def('W49',3,'Пуш через месяц',()=>reminder('Месяц на новом месте','Расскажите, как вы освоились после переезда.','Оценить переезд','W50'));
 
 def('W26',2,'Оценка просмотра',()=>{const v=curVar();return page({
   top:H('Как вам квартира?'),
@@ -734,11 +735,11 @@ def('W27',2,'Проверка перед сделкой',()=>page({
     ${CHK('В договоре указан залог и порядок возврата')}
     ${CHK('Есть опись имущества и акт приёмки')}</div>
     <button class="card" data-act="checkDeal"><div class="row"><span class="t" style="font-size:14px">✦ Проверка сделки</span><span class="badge">Семья+</span></div><div class="row mt4"><span class="xs">Собственник по ЕГРН, мошенничество, разбор договора</span>${more('Проверить')}</div></button>`,
-  foot:B('Подтвердить выбор','data-act="confirmDeal"')+L('Пример: что будет, если есть риск','data-go="W28"')}));
+  foot:B('Подтвердить выбор','data-act="confirmDeal"')}));
 
 def('W28',2,'Предупреждение о риске',()=>page({
   top:H('Проверка перед сделкой'),
-  body:`<div class="card warn"><div class="wh">${I.warn}Объявление похоже на мошенническое</div><div class="s">Цена на 40% ниже рынка, собственник просит предоплату до просмотра, фото найдены в других объявлениях</div></div>
+  body:`<div class="card warn"><div class="wh">${I.warn}Сделка требует дополнительной проверки</div><div class="s">Пока не подтверждены документы владельца или условия предоплаты, лучше отложить подписание</div></div>
     <div class="card s" style="color:var(--ink)">Не переводите деньги до подписания договора и проверки документов</div>`,
   foot:B('Вернуться к списку','data-act="tabGo" data-a="W18"')+B('Всё равно продолжить','data-act="confirmDeal"','sec')}));
 
@@ -967,7 +968,7 @@ def('W40',3,'Бытовые услуги',()=>page({tab:'plan',
   top:H('Бытовые услуги'),
   body:`${[['internet','Интернет','3 провайдера в вашем доме'],['master','Мастер на час','Сантехник, электрик, сборка мебели'],['uk','Управляющая компания','ГБУ «Жилищник» · +7 495 000-00-00'],['boxes','Вывоз коробок','От 1 500 ₽']].map(([k,t,s])=>`<button class="card" data-act="info" data-a="${k}"><div class="row"><span class="t">${t}</span>${more()}</div><div class="xs mt4">${s}</div></button>`).join('')}
     <div class="note">Через месяц агент спросит, как вы освоились</div>`}),
-  el=>{setTimeout(()=>{if(el.isConnected)push('через месяц','Месяц на новом месте! Как вы освоились? Оцените переезд',()=>go('W50'))},3500)});
+  el=>{setTimeout(()=>{if(el===curEl)push('через месяц','Месяц на новом месте! Как вы освоились? Оцените переезд',()=>go('W49'))},3500)});
 
 def('W50',3,'Оценка переезда (финиш)',()=>page({
   top:'',
@@ -1070,9 +1071,6 @@ function build(id){
   addEditorialLayout(el,id);
   return el;
 }
-function setScreenHash(id){
-  try{history.replaceState(null,'','#'+id)}catch{}
-}
 function show(id,mode){
   stage.querySelectorAll('.push').forEach(p=>p.remove());
   if(id!=='W18')st.pick=null;
@@ -1092,7 +1090,7 @@ function show(id,mode){
       setTimeout(()=>old.remove(),360);
     }));
   } else if(old) old.remove();
-  setScreenHash(id);
+  savePlans();
 }
 function go(id,opt={}){
   if(SHEETS[id]) return openSheet(id);
@@ -1106,7 +1104,7 @@ function go(id,opt={}){
 }
 function back(){
   if(sheetEl) return closeSheet();
-  if(stack.length<2){const h=currentHome();if(stack[0]!==h){stack=[h];show(h,'back')}return}
+  if(stack.length<2){const h=st.signedIn&&st.hasPlan?currentHome():'W01';if(stack[0]!==h){stack=[h];show(h,'back')}return}
   stack.pop();let id=stack[stack.length-1];if(HOME_IDS.includes(id)){id=currentHome();stack[stack.length-1]=id}
   show(id,'back');
 }
@@ -1149,9 +1147,6 @@ function closeSheet(instant){
   if(curEl)curEl.inert=false;
   if(sheetTrigger?.isConnected)sheetTrigger.focus({preventScroll:true});
   sheetTrigger=null;
-  if(curEl&&(SHEETS[location.hash.slice(1)]||/^#MAP[0-3]$/.test(location.hash))){
-    setScreenHash(curEl.dataset.id);
-  }
   if(instant){s.remove();d.remove();return}
   s.classList.remove('show');d.classList.remove('show');setTimeout(()=>{s.remove();d.remove()},360);
 }
@@ -1161,7 +1156,7 @@ function info(key){const [t,txt,btn]=INFO[key];openSheet(null,{html:`<div class=
 let toastT;
 function toast(msg){let t=stage.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';stage.appendChild(t)}t.textContent=msg;requestAnimationFrame(()=>t.classList.add('show'));clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1900)}
 function push(title,text,onTap){
-  const p=document.createElement('div');p.className='push';p.innerHTML=`<span class="ai"></span><div class="grow"><div class="pt">Переезд с семьёй<span>${escapeHtml(title)}</span></div><div class="px">${escapeHtml(text)}</div></div>`;
+  const p=document.createElement(onTap?'button':'div');p.className='push';p.innerHTML=`<span class="ai"></span><div class="grow"><div class="pt">Переезд с семьёй<span>${escapeHtml(title)}</span></div><div class="px">${escapeHtml(text)}</div></div>`;
   stage.appendChild(p);requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('show')));
   const hide=()=>{p.classList.remove('show');setTimeout(()=>p.remove(),450)};
   p.onclick=()=>{hide();onTap&&onTap()};setTimeout(hide,6000);
@@ -1185,7 +1180,6 @@ const ACT={
     stack=[id];show(id,'fade');
   },
   tabGo:a=>{stack=[a];show(a,'fade')},
-  jumper:()=>openJumper(),
   /* вход */
   register:()=>{const n=val('#rname').trim(),p=val('#rphone').trim(),ok=curEl.querySelector('#ragree').classList.contains('on');const e=curEl.querySelector('#rerr');
     const badPhone=p.replace(/\D/g,'').length<10&&!p.includes('@');
@@ -1194,11 +1188,34 @@ const ACT={
     if(m){e.hidden=false;e.textContent=m;return}go('W06')},
   login:()=>{const p=val('#lphone').trim();const e=curEl.querySelector('#lerr');if(p.replace(/\D/g,'').length<10&&!p.includes('@')){e.hidden=false;e.textContent='Введите телефон или почту';curEl.querySelector('#lphone').classList.add('err');return}go('W06')},
   otp:()=>{const code=[...curEl.querySelectorAll('#otp input')].map(i=>i.value).join('');if(code.length<4){toast('Введите 4 цифры');return}
-    if(code===st.smsCode){go('W08')}else{go('W07',{replace:true});setTimeout(()=>{const ins=curEl.querySelectorAll('#otp input');ins.forEach((x,i)=>x.value=code[i]||'')},0)}},
+    if(code===st.smsCode){
+      st.signedIn=true;
+      if(st.hasPlan)goHomeFade();else go('W08');
+    }else{go('W07',{replace:true});setTimeout(()=>{const ins=curEl.querySelectorAll('#otp input');ins.forEach((x,i)=>x.value=code[i]||'')},0)}},
   resend:()=>{go('W06',{replace:true});toast('Новый код отправлен')},
-  buildPlan:()=>{st.move={from:val('#mfrom')||'Ростов-на-Дону',to:val('#mto')||'Москва',when:curEl.querySelector('[data-act-tg="nowhen"] .on')?'Дата не выбрана':(val('#mwhen')||'Август 2027')};
-    st.profile.move=`${st.move.from} → ${st.move.to} · ${st.move.when.toLowerCase()}`;stack=[];go(currentHome(),{reset:true});toast('План переезда готов')},
-  newMove:()=>{closeSheet(true);go('W08')},
+  buildPlan:()=>{
+    const move={from:val('#mfrom').trim()||'Ростов-на-Дону',to:val('#mto').trim()||'Москва',when:curEl.querySelector('[data-act-tg="nowhen"] .on')?'Дата не выбрана':(val('#mwhen').trim()||'Август 2027')};
+    if(startingAnother){
+      otherMoves.push(st);
+      st={...fresh(),signedIn:true,plus:st.plus,tariff:st.tariff};
+      startingAnother=false;
+    }
+    st.move=move;
+    st.profile.move=`${move.from} → ${move.to} · ${move.when.toLowerCase()}`;
+    st.hasPlan=true;
+    goHomeFade();
+    toast('План переезда готов');
+  },
+  newMove:()=>{startingAnother=true;go('W08')},
+  switchMove:a=>{
+    const next=otherMoves[+a];
+    if(!next)return;
+    closeSheet(true);
+    otherMoves[+a]=st;
+    st={...next,signedIn:true,plus:st.plus,tariff:st.tariff};
+    startingAnother=false;
+    goHomeFade();
+  },
   /* шаги */
   stepDone:a=>{if(a==='s1.district'&&!st.districtPicked)return toast('Сначала выберите район');setStep(a);const [s]=a.split('.');const back={s1:'W72',s2:'W73',s3:'W74'}[s];
     if(s==='s1'&&allDone(st.s1,S1)){toast('Этап 1 «Подготовка» готов')}
@@ -1248,16 +1265,24 @@ const ACT={
     if(curEl.dataset.id==='W24'){stack=stack.filter(x=>x!=='W24');if(stack[stack.length-1]!=='W18')stack.push('W18');return show('W18','back')}refresh()},
   addAuto:a=>{const x=AUTO[+a];if(!st.variants.some(v=>v.addr===x.addr)){st.variants.push({...x});st.s2.add=1;toast('Добавлено в сравнение')}refresh()},
   addAllAuto:()=>{AUTO.forEach(x=>{if(!st.variants.some(v=>v.addr===x.addr))st.variants.push({...x})});st.s2.add=1;toast('Все варианты добавлены');stack=['W18'];show('W18','fade')},
-  toPay:()=>{closeSheet(true);go('W20')},
-  pay:()=>{const c=val('#card').replace(/\D/g,''),e=val('#exp'),v=val('#cvc');st.cardLast=c.slice(-4)||'4417';
-    if(c.length<16||e.length<5||v.length<3)return go('W21',{replace:true});
-    st.plus=true;go('W22',{replace:true});setTimeout(()=>push('сейчас','Семья+ активна до 28 ноября'),700)},
+  subscribe:()=>{st.afterPay=null;openSheet('W19')},
+  toPay:()=>go('W20'),
+  paymentCard:a=>{st.payCard=a;refresh()},
+  pay:()=>{
+    st.cardLast=st.payCard||'4242';
+    if(st.cardLast==='0002')return go('W21',{replace:true});
+    st.plus=true;
+    st.renewalOff=false;
+    go('W22',{replace:true});
+    setTimeout(()=>push('сейчас','Семья+ активна до 28 ноября'),700);
+  },
   plusGo:a=>{const h=currentHome();
+    if(a==='W18'&&!st.variants.length)a='W16';
     const paths={W23:['W18','W23'],W18:['W18'],W57:['W18','W57'],W77:[h,'W74','W76','W77'],W27:[h,'W73','W27']};
     stack=paths[a]||[a];show(a,'fade')},
   toBooking:()=>go(st.booking.fmt==='video'?'W83':'W59'),
   fmt:a=>{st.booking.fmt=a;go(a==='video'?'W83':'W59',{replace:true})},
-  saveBooking:()=>{const iso=val('#bdate'),tm=val('#btime');if(!iso||!tm){curEl.querySelector('#berr').hidden=false;return}const d=new Date(iso+'T12:00');st.booking.iso=iso;st.booking.date=d.getDate()+' '+MONTHS[d.getMonth()];st.booking.time=tm;go(st.booking.fmt==='video'?'W84':'W60')},
+  saveBooking:()=>{const iso=val('#bdate'),tm=val('#btime');if(!iso||!tm){curEl.querySelector('#berr').hidden=false;return}const d=new Date(iso+'T12:00');st.booking.iso=iso;st.booking.date=d.getDate()+' '+MONTHS[d.getMonth()];st.booking.time=tm;st.booking.address=curVar().addr;go(st.booking.fmt==='video'?'W84':'W60')},
   askItem:(a,el)=>{if(el.classList.contains('done'))return;el.classList.add('done');el.textContent='✓'+el.textContent.slice(1);const n=curEl.querySelectorAll('.ask button.done').length;curEl.querySelector('#askn').textContent=n;curEl.querySelector('#askbar').style.width=n/5*100+'%'},
   shot:()=>{const s=curEl.querySelector('#shots');s.textContent=+s.textContent+1;toast('Снимок сохранён в карточку варианта')},
   ctog:(a,el)=>el.classList.toggle('off'),
@@ -1267,8 +1292,10 @@ const ACT={
   rate2:a=>{st.rate2=+a;curEl.querySelectorAll('#stars button').forEach((b,i)=>b.classList.toggle('on',i<+a))},
   pickFlat:()=>{if(!st.rate)return toast('Сначала поставьте оценку квартире');st.s2.view=1;st.s2.compare=st.s2.compare||1;go('W27')},
   saveRate:()=>{if(!st.rate)return toast('Сначала поставьте оценку квартире');st.s2.view=1;toast('Оценка сохранена — сводка обновлена');stack=['W18'];show('W18','fade')},
-  checkDeal:()=>{if(!st.plus){st.afterPay='W27';return openSheet('W19')}toast('Проверка запущена — результат придёт через 10 минут')},
+  checkDeal:()=>{if(!st.plus){st.afterPay='W27';return openSheet('W19')}ACT.confirmDeal()},
   confirmDeal:()=>{const left=[...curEl.querySelectorAll('[data-cl] .chk:not(.on) .t')].map(e=>e.textContent);if(curEl.dataset.id!=='W27'||!left.length){st.dealLeft=curEl.dataset.id==='W27'?0:(st.dealLeft||0);return go('W29')}
+    const identityChecks=[...curEl.querySelectorAll('[data-cl] .chk')].slice(0,2);
+    if(identityChecks.some(item=>!item.classList.contains('on'))){st.dealLeft=left.length;return go('W28')}
     openSheet(null,{html:`<div class="h2" style="font-size:20px">Не проверено: ${plur(left.length,'пункт','пункта','пунктов')}</div><ul style="margin:4px 0 0 18px;font-size:13.5px;line-height:1.6">${left.map(x=>`<li>${x}</li>`).join('')}</ul><div class="s" style="color:var(--ink)">Без этого можно потерять залог или спорить о мебели при выезде. Проверьте до подписания</div>`,foot:B('Вернуться к проверке','data-act="closeSheet"')+B('Всё равно подтвердить',`data-act="confirmForce" data-a="${left.length}"`,'sec')})},
   confirmForce:a=>{st.dealLeft=+a;closeSheet(true);go('W29')},
   flatDone:()=>{st.s2.check=1;Object.keys(st.s2).forEach(k=>{if(!done(st.s2[k]))st.s2[k]=1});toast('Этап 2 «Подбор жилья» готов');stack=[currentHome()];show(stack[0],'fade')},
@@ -1319,22 +1346,26 @@ const ACT={
   /* прочее */
   docSeg:a=>{st.docSeg=a;refresh()},
   doc:a=>{st.docOpen=a;go('DOC')},
-  upload:a=>{const f=document.getElementById('file');f.onchange=()=>{const file=f.files[0];if(!file)return;
+  upload:a=>{const f=document.getElementById('file');const origin=curEl;f.onchange=async()=>{const file=f.files[0];if(!file)return;f.value='';
+      try{
+        if(!file.size)throw new Error('Empty file');
+        await file.slice(0,1).arrayBuffer();
+      }catch{if(curEl===origin)go('W51');return}
+      if(curEl!==origin)return;
       if(a==='doc'){st.uploads.push({k:'u'+Date.now(),t:file.name.replace(/\.[^.]+$/,''),s:'Загружено только что'});refresh();toast('Документ загружен')}
       else if(a==='ticket'){st.ticket={...TICKETS[0],num:'7012 3456 7890'};st.ticketSet=true;refresh();toast('Билет распознан и сохранён в «Документы»')}
-      else toast('Фото добавлено');f.value=''};f.click()},
+      else toast('Фото добавлено')};f.click()},
   plan:a=>{st.plan=a;refresh()},
   applyPlan:()=>{st.tariff=st.plan;toast('Тариф изменён. Письмо с подтверждением на почте');back()},
-  unsub:()=>{closeSheet(true);toast('Подписка отключится 28 ноября. Письмо отправлено');stack=['W41'];show('W41','back')},
+  unsub:()=>{closeSheet(true);st.renewalOff=true;refresh();toast('Автопродление отключено')},
   logout:()=>openSheet(null,{html:'<div class="h2" style="font-size:20px">Выйти из аккаунта?</div><div class="s" style="color:var(--ink)">План переезда и документы сохранятся — войдите снова по номеру телефона</div>',foot:B('Выйти','data-act="logoutYes"')+B('Отмена','data-act="closeSheet"','sec')}),
-  logoutYes:()=>{closeSheet(true);stack=['W04'];show('W04','fade')},
+  logoutYes:()=>{closeSheet(true);st.signedIn=false;startingAnother=false;stack=['W04'];show('W04','fade')},
   retry:()=>{if(!navigator.onLine)return toast('Всё ещё нет сети');back()},
   agentRetry:()=>{st.chat=st.chat||[];st.chat.push(['ai','В Ясенево 3 школы из топ-300 рядом, в Митино — 2. Зато в Митино ближе к детским садам и дешевле аренда.'],['acts']);stack.pop();if(stack[stack.length-1]!=='W47')stack.push('W47');show('W47','back')},
   send:()=>{const inp=curEl.querySelector('#chatin');const t=inp.value.trim();if(!t)return;inp.value='';st.chat=st.chat.filter(m=>m[0]!=='acts');st.chat.push(['me',t]);
     const box=curEl.querySelector('#msgs');box.insertAdjacentHTML('beforeend',chatItem(['me',t])+chatItem(['typing']));const b=curEl.querySelector('.body');b.scrollTop=b.scrollHeight;
     setTimeout(()=>{if(/ясенев/i.test(t)){st.chat.pop();st.failedMsg=t;return go('W46',{replace:true})}
       const r=reply(t);st.chat.push(['ai',r],['acts']);if(curEl.dataset.id==='W47')refresh()},1100)},
-  plusAfter:()=>{},
 };
 function reply(t){
   if(/бюджет|стоим|деньг|цен/i.test(t)) return 'При бюджете до '+money(st.budget)+' ₽ подходят Хорошёво-Мнёвники (≈ 91 000 ₽ в месяц со всеми расходами) и Митино (≈ 84 000 ₽). Посчитать подробно?';
@@ -1389,70 +1420,16 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('offline',()=>{st.offFrom=curEl&&curEl.dataset.id;go('W45')});
 window.addEventListener('online',()=>toast('Сеть снова есть'));
 
-/* =========================================================
-   Карты экранов Editorial
-   ========================================================= */
-// Порядок узлов с доски «Непрозрачные панели и слои иллюстраций 2».
-const SCREEN_MAPS=[
-  {title:'Карта 0 · Общая',ids:'W01 W02 W03 W05 W04 W06 W08 W10 W07 W80 W82 W52 W47 W53 W54 W55 W62 W19 W20 W22 W21 W41 W42 W43 W44 W45 W46 W51'.split(' ')},
-  {title:'Карта 1 · Подготовка',ids:'W86 W72 W11 W12 W13 W14 W15'.split(' ')},
-  {title:'Карта 2 · Подбор жилья',ids:'W63 W73 W16 W18 W23 W58 W17 W57 W24 W59 W60 W25 W48 W61 W83 W84 W85 W26 W27 W29 W28'.split(' ')},
-  {title:'Карта 3 · Переезд и адаптация',ids:'W64 W74 W30 W76 W78 W31 W75 W77 W32 W33 W34 W35 W66 W81 W36 W68 W69 W38 W79 W37 W70 W71 W39 W40 W49 W50 W65'.split(' ')},
-];
-function presetFor(id){
-  const map=(SCR[id]??SHEETS[id])?.map;
-  if(['W86','W72','W11','W12','W13','W14','W15'].includes(id))return 'p1';
-  if(map===2)return 'p2';
-  if(id==='W64')return 'p3';
-  if(id==='W65'||['W36','W37','W38','W39','W40','W49','W50','W68','W69','W70','W71','W79','W81'].includes(id))return 'done';
-  if(map===3||id==='W82')return 'p3b';
-  return null;
-}
-function jumpTo(id){
-  st=fresh();
-  const preset=presetFor(id);
-  if(preset)PRESETS[preset]();
-  if(id==='W73')Object.assign(st.s2,{add:1,compare:.5});
-  if(['W18','W48','W26','W27','W28','W29','W23','W24','W59','W60','W83','W84','W85','W25','W61','W73'].includes(id))ensureVariants();
-  closeSheet(true);
-  if(SHEETS[id]){
-    const base=currentHome();
-    stack=[base];
-    show(base,'fade');
-    openSheet(id);
-    setScreenHash(id);
-    return;
-  }
-  stack=id==='W01'||HOME_IDS.includes(id)?[id]:[currentHome(),id];
-  show(id,'fade');
-}
-function openJumper(activeMap=SCR[curEl?.dataset.id]?.map??0){
-  const groups=SCREEN_MAPS.map(({title,ids},index)=>`<details class="screen-map"${index===activeMap?' open':''}>
-    <summary>${title}</summary>
-    <div class="jl">${ids.map(id=>`<button data-act="jump" data-a="${id}"><b>${id}</b>${escapeHtml((SCR[id]??SHEETS[id]).name)}</button>`).join('')}</div>
-  </details>`).join('');
-  const html=`<h2 class="h2">Карты экранов</h2><p class="s">Прямой переход открывает экран с примером данных и заменяет прогресс демонстрации.</p>
-    <a class="link screen-map-link" href="/exam/">Жильё с сохранением</a>${groups}`;
-  openSheet(null,{html,foot:B('Закрыть карты','data-act="closeSheet"','sec')+L('Начать заново','data-act="resetAll"')});
-}
-ACT.jump=a=>jumpTo(a);
-ACT.resetAll=()=>{st=fresh();closeSheet(true);stack=['W01'];show('W01','fade')};
-
-/* =========================================================
-   Масштаб и старт
-   ========================================================= */
+/* Масштаб и вход в приложение */
 function fit(){const ph=document.getElementById('phone');if(innerWidth<=500){ph.style.transform='';return}const s=Math.min(1,(innerHeight-40)/868,(innerWidth-40)/414);ph.style.transform=`scale(${s})`}
-addEventListener('resize',fit);fit();
-function openLocation(){
-  const h=(location.hash||'').slice(1).toUpperCase();
-  if(/^MAP[0-3]$/.test(h)){
-    if(!curEl){stack=['W01'];show('W01')}
-    openJumper(Number(h.at(-1)));
-    setScreenHash(h);
-    return;
-  }
-  if(h&&(SCR[h]||SHEETS[h])){jumpTo(h);return}
-  if(!curEl){stack=['W01'];show('W01')}
+function clearLegacyHash(){
+  if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
 }
-addEventListener('hashchange',openLocation);
-openLocation();
+addEventListener('resize',fit);
+addEventListener('pagehide',savePlans);
+addEventListener('hashchange',clearLegacyHash);
+fit();
+clearLegacyHash();
+const initialScreen=st.signedIn?(st.hasPlan?currentHome():'W08'):'W01';
+stack=[initialScreen];
+show(initialScreen);
