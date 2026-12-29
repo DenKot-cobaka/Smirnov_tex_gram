@@ -1118,13 +1118,16 @@ function addEditorialLayout(el,id){
   panel.append(...body.childNodes);
   body.append(panel);
   if(low){
-    if(!art.length)return;
-    const seam=Math.max(lowerStart,headerHeight);
-    const gap=seam-headerHeight;
+    const foot=el.querySelector(':scope > .foot');
+    if(foot)panel.append(foot);
+    el.style.setProperty('--header-height',headerHeight+'px');
+    el.style.setProperty('--status-height',statusHeight+'px');
+    const seam=art.length?Math.max(lowerStart,headerHeight):headerHeight;
     const space=document.createElement('div');
     space.className='editorial-space';
-    space.style.height=gap+'px';
+    space.style.height=seam+'px';
     body.prepend(space);
+    if(!art.length)return;
     const split=CUTOUT_SCENES[scene];
     const overhang=8;
     if(split){
@@ -1142,9 +1145,7 @@ function addEditorialLayout(el,id){
     const followPanel=()=>{
       const offset=body.scrollTop;
       const exposedEdge=Math.max(0,seam-offset+Math.max(0,overhang-offset));
-      const headerCover=Math.min(1,Math.max(0,(offset-Math.max(0,gap-12))/12));
       el.style.setProperty('--visible-art-edge',exposedEdge+'px');
-      el.style.setProperty('--header-cover',headerCover*100+'%');
     };
     followPanel();
     body.addEventListener('scroll',followPanel,{passive:true});
