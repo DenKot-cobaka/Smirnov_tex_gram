@@ -116,7 +116,13 @@ test('карточка закрывает иллюстрацию при прок
   await expect(prop).toBeVisible();
   expect(await panel.evaluate(el => el.getBoundingClientRect().top))
     .toBeCloseTo(await art.evaluate(el => el.getBoundingClientRect().bottom), 0);
-  await expect.poll(() => active(page).evaluate(el => el.style.getPropertyValue('--header-cover'))).toBe('0%');
+  const navigation = active(page).locator('.top');
+  const navTop = await navigation.evaluate(el => el.getBoundingClientRect().top);
+  await content.evaluate(element => { element.scrollTop = 90; });
+  await expect.poll(() => content.evaluate(el => el.scrollTop)).toBeGreaterThan(68);
+  expect(await navigation.evaluate(el => el.getBoundingClientRect().top)).toBe(navTop);
+  await expect(navigation).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(content.locator('.foot')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
   await content.evaluate(element => { element.scrollTop = 0; });
   await expect(art).toHaveCSS('height', '184px');
