@@ -467,10 +467,11 @@ SHEETS.W44={map:0,name:'Отключение подписки (шторка)',ht
 
 /* ---------- Состояния ошибок ---------- */
 function recoveryPage({title,description,icon,primary,secondary=null,context='',tab=null,top=''}) {
+  const level=top?'h2':'h1';
   return page({tab,top,
     body:`${context}<section class="recovery" aria-labelledby="recovery-title">
       <div class="icon-tile" aria-hidden="true">${icon}</div>
-      <h1 class="h2" id="recovery-title">${title}</h1>
+      <${level} class="h2" id="recovery-title">${title}</${level}>
       ${description?`<p class="card s">${description}</p>`:''}
     </section>`,
     foot:B(...primary)+(secondary?B(...secondary,'sec'):'')});
@@ -648,7 +649,7 @@ def('W23',2,'Сводка агента',()=>{const v=[...cmpList()].sort((a,b)=>
           <th scope="row">
             <span class="comparison-name">${escapeHtml(vlabel(x))}</span>
             ${i===0?'<span class="comparison-best">★ Лучший вариант</span>':''}
-            ${B('Подробнее',`data-act="openVar" data-a="${st.variants.indexOf(x)}" aria-label="Подробнее: ${escapeHtml(vlabel(x))}"`,'sec')}
+            <button class="more" data-act="openVar" data-a="${st.variants.indexOf(x)}" aria-label="Подробнее: ${escapeHtml(vlabel(x))}">Подробнее ›</button>
           </th>
           <td>${money(x.price)} ₽</td><td>${x.school} м</td><td>${escapeHtml(x.park==='✓'?'Есть':x.park)}</td><td>${x.work} мин</td><td>${x.m}%</td>
         </tr>`).join('')}</tbody>
@@ -789,7 +790,7 @@ def('W28',2,'Предупреждение о риске',()=>page({
 def('W29',2,'Жильё выбрано',()=>page({
   top:'',
   body:`<div class="spacer"></div><div class="icon-tile" style="color:var(--primary)">${I.tick}</div>
-    <div class="h2 center mt8">Жильё выбрано!</div>
+    <h1 class="h1 center mt8">Жильё выбрано!</h1>
     <div class="card s center" style="color:var(--ink)">Адрес добавлен в план. Переезд можно начать, когда будете готовы: этап «Переезд и адаптация» ждёт на главной</div><div class="spacer"></div>`,
   foot:B('На главную — к этапу «Переезд»','data-act="flatDone"')}));
 
@@ -1030,18 +1031,23 @@ let stack=[],curEl=null,sheetEl=null,dimEl=null,sheetTrigger=null;
 const HOME_IDS=['W10','W86','W63','W64','W82','W65'];
 // The paper and the standalone props share the screen's coordinates.
 const CUTOUT_SCENES={
-  landing:{disc:1,props:[2,3,4]},
   preparation:{disc:1,props:[2,3]},
   family:{disc:1,props:[2,3]},
   city:{disc:1,props:[2,3]},
   paperwork:{disc:1,props:[3]},
-  transport:{disc:1,props:[2,3]},
-  travel:{disc:1,props:[3]}
+  transport:{disc:1,props:[2],foreground:2}
 };
+const LANDING_ART=[
+  [1,54,18,266,206],
+  [2,248,99,77,145],
+  [3,5,71,249,178]
+];
+const LANDING_BRANCH=[4,246,0,144,122];
 const SCENE_PHOTOS={budget:'money',housing:'apartment',settling:'settling-interior'};
-function sceneLayers(scene,layers,yOffset=0,disc=null){
+function sceneLayers(scene,layers,disc=null,canvasHeight=null){
+  const vertical=value=>canvasHeight?`${value/canvasHeight*100}%`:`${value}px`;
   return layers.map(([asset,x,y,width,height])=>{
-    const style=`left:${x/3.9}%;top:${y+yOffset}px;width:${width/3.9}%;height:${height}px`;
+    const style=`left:${x/3.9}%;top:${vertical(y)};width:${width/3.9}%;height:${vertical(height)}`;
     if(asset===disc)return `<span class="scene-layer scene-disc" style="${style}"></span>`;
     return `<img class="scene-layer" data-asset="${asset}" src="illustrashion/editorial-layers/${scene}-${asset}.png" alt="" decoding="async" style="${style}">`;
   }).join('');
@@ -1078,13 +1084,17 @@ function addEditorialLayout(el,id){
   const label=nav?.querySelector('.ttl');
   const screenTitle=id==='W47'?'Агент':['W12','W18','W24','W79'].includes(id)?label?.textContent:heading;
   if(label)label.hidden=true;
-  if(screenTitle&&body.querySelector('.recovery h1')?.textContent!==screenTitle){
-    const existing=[...body.children].find(child=>child.matches('.h1,.h2')&&child.textContent.trim()===screenTitle.trim());
-    const title=document.createElement('h1');
-    title.className='h1';
-    title.textContent=screenTitle;
-    existing?.remove();
-    body.prepend(title);
+  if(screenTitle){
+    const tidy=text=>text.trim().replace(/\s+/g,' ');
+    const existing=[...body.querySelectorAll('.h1,.h2')]
+      .find(child=>tidy(child.textContent)===tidy(screenTitle));
+    if(!existing?.matches('h1')){
+      const title=document.createElement('h1');
+      title.className='h1';
+      title.textContent=screenTitle;
+      existing?.remove();
+      body.prepend(title);
+    }
   }else if(label?.textContent&&!body.querySelector('.h1,.h2,.big')){
     const title=document.createElement('h1');
     title.className='h1';
@@ -1094,9 +1104,10 @@ function addEditorialLayout(el,id){
   const interlude=body.querySelector('.editorial-interlude');
   if(interlude){
     el.classList.add('art-interlude');
-    const {disc,props}=CUTOUT_SCENES.landing;
-    const offset=id==='W01'?356:240;
-    artwork(interlude,'editorial-scene',sceneLayers('landing',art.filter(([asset])=>asset===disc||props.includes(asset)),-offset,disc));
+    const branch=[...LANDING_BRANCH];
+    branch[2]=id==='W01'?-16:6;
+    artwork(interlude,'editorial-scene',sceneLayers('landing',LANDING_ART,1,252));
+    artwork(interlude,'landing-branch',sceneLayers('landing',[branch],null,252));
     return;
   }
   const low=lowerStart!==null && upperEnd===null;
@@ -1107,32 +1118,46 @@ function addEditorialLayout(el,id){
   panel.append(...body.childNodes);
   body.append(panel);
   if(low){
-    const seam=art.length?lowerStart:headerHeight;
+    if(!art.length)return;
+    const seam=Math.max(lowerStart,headerHeight);
+    const gap=seam-headerHeight;
     const space=document.createElement('div');
     space.className='editorial-space';
-    space.style.height=Math.max(0,seam-headerHeight)+'px';
+    space.style.height=gap+'px';
     body.prepend(space);
-    if(!art.length)return;
     const split=CUTOUT_SCENES[scene];
+    const overhang=8;
     if(split){
-      const background=art.filter(([asset,,,,,order])=>asset===split.disc||(split.props.includes(asset)&&!order));
-      const foreground=art.filter(([asset,,,,,order])=>split.props.includes(asset)&&order>0);
-      artwork(el,'editorial-scene scene-paper',sceneLayers(scene,background,0,split.disc),seam+12);
-      artwork(el,'editorial-foreground',sceneLayers(scene,foreground));
+      const foreground=art.find(([asset,,,,,order])=>split.foreground===asset||(split.props.includes(asset)&&order>0));
+      const background=art.filter(([asset])=>asset===split.disc||(split.props.includes(asset)&&asset!==foreground?.[0]));
+      artwork(el,'editorial-scene scene-paper',sceneLayers(scene,background,split.disc),seam+20);
+      if(foreground){
+        const [asset,x,,width,height]=foreground;
+        artwork(el,'editorial-foreground',sceneLayers(scene,[[asset,x,seam+overhang-height,width,height]]));
+      }
     }else{
-      artwork(el,'editorial-scene',scenePhoto(scene),seam+8);
+      artwork(el,'editorial-scene',scenePhoto(scene),seam+20);
     }
-    body.addEventListener('scroll',()=>{
+    // The clipping edge follows the opaque panel. Artwork stays fixed behind it.
+    const followPanel=()=>{
       const offset=body.scrollTop;
-      el.classList.toggle('is-scrolling',offset>0);
-    },{passive:true});
+      const exposedEdge=Math.max(0,seam-offset+Math.max(0,overhang-offset));
+      const headerCover=Math.min(1,Math.max(0,(offset-Math.max(0,gap-12))/12));
+      el.style.setProperty('--visible-art-edge',exposedEdge+'px');
+      el.style.setProperty('--header-cover',headerCover*100+'%');
+    };
+    followPanel();
+    body.addEventListener('scroll',followPanel,{passive:true});
   }else{
     const seam=upperEnd??lowerStart??headerHeight;
-    const keepArt=Math.max(0,Math.min(168,height-seam-56));
+    const keepArt=art.length?Math.max(0,Math.min(168,height-seam-56)):0;
     panel.style.setProperty('--panel-height',Math.max(0,seam-headerHeight)+'px');
     panel.style.setProperty('--art-space',keepArt+'px');
     panel.querySelectorAll(':scope > .spacer').forEach(item=>item.remove());
-    if(art.length)artwork(el,'editorial-scene',scenePhoto(scene));
+    if(art.length){
+      el.style.setProperty('--bottom-art-seam',seam+'px');
+      artwork(el,'editorial-scene',scenePhoto(scene));
+    }
   }
 }
 function build(id){

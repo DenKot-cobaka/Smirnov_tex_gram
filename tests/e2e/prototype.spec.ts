@@ -74,6 +74,56 @@ async function schedule(page: Page, id: 'W59' | 'W83') {
   await screen(page, id === 'W83' ? 'W84' : 'W60');
 }
 
+test('карточка закрывает иллюстрацию при прокрутке, короткие действия остаются текстом', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('/');
+  const login = button(page, 'Войти');
+  await expect(login).toHaveCSS('background-color', 'rgb(235, 221, 207)');
+  await expect(login).toHaveCSS('text-decoration-line', 'none');
+  const landing = await active(page).locator('.editorial-interlude').evaluate(art => {
+    const rect = art.getBoundingClientRect();
+    const card = art.previousElementSibling!.getBoundingClientRect();
+    const box = art.querySelector('[data-asset="3"]')!.getBoundingClientRect();
+    const branch = art.querySelector('.landing-branch img')!.getBoundingClientRect();
+    return { boxBelowCard: box.top > card.bottom, boxInArt: box.bottom <= rect.bottom,
+      overlap: card.bottom - branch.top };
+  });
+  expect(landing.boxBelowCard).toBe(true);
+  expect(landing.boxInArt).toBe(true);
+  expect(landing.overlap).toBeGreaterThan(0);
+  expect(landing.overlap).toBeLessThan(12);
+
+  await startPlan(page);
+  await button(page, /1\. Подготовка/).click();
+  await button(page, /^Разговор с ребёнком/).click();
+  await screen(page, 'W11');
+  const more = button(page, 'Подробнее ›').first();
+  await expect(more).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(more).toHaveCSS('border-top-width', '0px');
+
+  const content = active(page).locator('.body');
+  const panel = content.locator('.editorial-panel');
+  const art = active(page).locator('.editorial-foreground');
+  const prop = art.locator('img');
+  await expect(prop).toHaveCount(1);
+  await expect(art).toHaveCSS('height', '184px');
+  await content.evaluate(element => { element.scrollTop = 4; });
+  await expect(art).toHaveCSS('height', '176px');
+  await expect(prop).toBeVisible();
+
+  await content.evaluate(element => { element.scrollTop = 28; });
+  await expect(art).toHaveCSS('height', '148px');
+  await expect(prop).toBeVisible();
+  expect(await panel.evaluate(el => el.getBoundingClientRect().top))
+    .toBeCloseTo(await art.evaluate(el => el.getBoundingClientRect().bottom), 0);
+  await expect.poll(() => active(page).evaluate(el => el.style.getPropertyValue('--header-cover'))).toBe('0%');
+
+  await content.evaluate(element => { element.scrollTop = 0; });
+  await expect(art).toHaveCSS('height', '184px');
+  await more.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
 test('регистрация, подготовка и возврат к сохранённому плану', async ({ page }) => {
   await startPlan(page, true);
   await button(page, /1\. Подготовка/).click();
