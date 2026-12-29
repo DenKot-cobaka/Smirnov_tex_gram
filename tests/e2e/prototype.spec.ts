@@ -118,11 +118,17 @@ test('карточка закрывает иллюстрацию при прок
     .toBeCloseTo(await art.evaluate(el => el.getBoundingClientRect().bottom), 0);
   const navigation = active(page).locator('.top');
   const navTop = await navigation.evaluate(el => el.getBoundingClientRect().top);
+  const footer = active(page).locator('.foot');
+  const footerTop = await footer.evaluate(el => el.getBoundingClientRect().top);
   await content.evaluate(element => { element.scrollTop = 90; });
   await expect.poll(() => content.evaluate(el => el.scrollTop)).toBeGreaterThan(68);
   expect(await navigation.evaluate(el => el.getBoundingClientRect().top)).toBe(navTop);
   await expect(navigation).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(content.locator('.foot')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(footer).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await footer.evaluate(el => el.getBoundingClientRect().top)).toBe(footerTop);
+  await content.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  expect(await panel.locator(':scope > :last-child').evaluate(el => el.getBoundingClientRect().bottom))
+    .toBeLessThan(footerTop);
 
   await content.evaluate(element => { element.scrollTop = 0; });
   await expect(art).toHaveCSS('height', '184px');

@@ -1027,6 +1027,12 @@ def('W50',3,'Оценка переезда (финиш)',()=>page({
    Навигация
    ========================================================= */
 const stage=document.getElementById('stage');
+const footerSizes=new ResizeObserver(entries=>{
+  for(const {target} of entries){
+    if(!target.isConnected){footerSizes.unobserve(target);continue;}
+    target.parentElement.style.setProperty('--footer-height',target.offsetHeight+'px');
+  }
+});
 let stack=[],curEl=null,sheetEl=null,dimEl=null,sheetTrigger=null;
 const HOME_IDS=['W10','W86','W63','W64','W82','W65'];
 // The paper and the standalone props share the screen's coordinates.
@@ -1119,7 +1125,7 @@ function addEditorialLayout(el,id){
   body.append(panel);
   if(low){
     const foot=el.querySelector(':scope > .foot');
-    if(foot)panel.append(foot);
+    if(foot)footerSizes.observe(foot);
     el.style.setProperty('--header-height',headerHeight+'px');
     el.style.setProperty('--status-height',statusHeight+'px');
     const seam=art.length?Math.max(lowerStart,headerHeight):headerHeight;
