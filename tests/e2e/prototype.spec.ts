@@ -53,9 +53,24 @@ async function manualOption(page: Page, address: string, price: string) {
 }
 
 async function schedule(page: Page, id: 'W59' | 'W83') {
-  await active(page).getByLabel('Дата', { exact: true }).fill('2027-08-20');
-  await active(page).getByLabel('Время', { exact: true }).fill('16:00');
-  await button(page, id === 'W83' ? 'Записаться на видеопросмотр' : 'Сохранить запись').click();
+  const save = button(page, id === 'W83' ? 'Записаться на видеопросмотр' : 'Сохранить запись');
+  const date = active(page).getByLabel('Дата', { exact: true });
+  const time = active(page).locator('#btime');
+  if (id === 'W59') {
+    await save.click();
+    await expect(date).toHaveAttribute('aria-invalid', 'true');
+    await expect(time).toHaveAttribute('aria-invalid', 'true');
+  } else {
+    await expect(date).toHaveValue('2027-08-20');
+    await expect(time).toContainText('16:00');
+  }
+  await date.fill('2027-08-20');
+  await time.click();
+  await active(page).getByRole('listbox', { name: 'Часы' }).selectOption('16');
+  await active(page).getByRole('listbox', { name: 'Минуты' }).selectOption('00');
+  await button(page, 'Готово').click();
+  await expect(time).toContainText('16:00');
+  await save.click();
   await screen(page, id === 'W83' ? 'W84' : 'W60');
 }
 
@@ -108,7 +123,9 @@ test('подбор жилья, два формата просмотра, рис�
   await screen(page, 'W18');
   await button(page, 'Сравнить с агентом').click();
   await screen(page, 'W23');
-  await button(page, /^Подробнее:/).click();
+  const rows = active(page).locator('.comparison tbody tr');
+  await expect(rows).toHaveCount(2);
+  await rows.first().getByRole('button', { name: /^Подробнее:/ }).click();
   await screen(page, 'W24');
   await button(page, /Открыть объявление на площадке/).click();
   await screen(page, 'W61');
